@@ -665,3 +665,46 @@ model AffiliateMove {
   @@index([createdAt])
   @@map("affiliate_moves")
 }
+
+// A version of the document reps must accept (for example the compensation program). Unpublished
+// rows are drafts; the current agreement is the most recently published one. A published row is
+// never edited or deleted, so every acceptance keeps pointing at the exact file that was shown.
+model Agreement {
+  id           String                @id @default(cuid())
+  version      String                @unique
+  title        String
+  fileKey      String
+  fileName     String
+  fileSize     Int
+  sha256       String
+  uploadedBy   String
+  publishedAt  DateTime?
+  publishedBy  String?
+  createdAt    DateTime              @default(now())
+  acceptances  AgreementAcceptance[]
+
+  @@map("agreements")
+}
+
+// Proof that someone accepted one version. Made either on the public signup form (salesRepSignupId)
+// or by a signed-in affiliate (affiliateId). Never matched by email alone: anyone can type an email
+// into the public form. The signup counts for the affiliate once an admin approves and links it.
+model AgreementAcceptance {
+  id               String    @id @default(cuid())
+  agreementId      String
+  agreement        Agreement @relation(fields: [agreementId], references: [id])
+  affiliateId      String?
+  salesRepSignupId String?
+  // Copied at the time of accepting, so the record still reads correctly if the account changes.
+  email            String
+  fullName         String?
+  ipAddress        String
+  userAgent        String?
+  source           String // signup | dashboard
+  acceptedAt       DateTime  @default(now())
+
+  @@unique([agreementId, affiliateId])
+  @@unique([agreementId, salesRepSignupId])
+  @@index([affiliateId])
+  @@map("agreement_acceptances")
+}
