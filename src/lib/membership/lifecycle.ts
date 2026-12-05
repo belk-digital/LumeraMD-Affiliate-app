@@ -19,6 +19,7 @@ import {
   notifyMembershipResumed,
 } from "@/lib/email/membership";
 import { resumeMemberCardBilling } from "@/lib/authnet/repBilling";
+import { sendWelcome } from "@/lib/email/welcome";
 
 // Membership lifecycle. A payment provider (or an admin, by hand) calls recordMembershipPayment;
 // everything else in the product — discounts, emails, rep commission, the customer's account — is
@@ -227,6 +228,7 @@ export async function recordMembershipPayment(
   } catch (err) {
     console.error("Membership email failed", err);
   }
+  if (firstActivation) await welcomeCustomer(discount.customer);
 
   try {
     await creditReferrer(discount.customer, payment);
@@ -255,6 +257,12 @@ export async function recordMembershipPayment(
   });
 
   return { customer: discount.customer, payment, duplicate: false, firstActivation, warnings };
+}
+
+/** The admin's welcome email, for customer plans only (a rep's own membership gets the rep one). */
+async function welcomeCustomer(c: { email: string; firstName: string; lastName: string; plan: string }) {
+  if (!c.plan.startsWith("customer_")) return;
+  await sendWelcome("welcome_customer", "approval", { email: c.email, name: `${c.firstName} ${c.lastName}` });
 }
 
 /** If enabled in settings, a membership payment earns the referring rep commission like a sale. */
@@ -351,6 +359,7 @@ export async function grantComplimentary(
   } catch (err) {
     console.error("Membership email failed", err);
   }
+  if (firstActivation) await welcomeCustomer(discount.customer);
   await emitPortalEvent("membership.complimentary_granted", customer.id);
   return { customer: discount.customer, warnings };
 }

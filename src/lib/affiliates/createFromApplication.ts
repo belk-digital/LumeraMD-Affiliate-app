@@ -4,6 +4,7 @@ import { createDiscountCode } from "@/lib/shopify/client";
 import { notifyAffiliateApproved } from "@/lib/email/notifications";
 import { createNotification } from "@/lib/notifications/create";
 import { startCycleIfEnabled } from "@/lib/affiliates/activity";
+import { sendWelcome } from "@/lib/email/welcome";
 
 function slugify(name: string) {
   const base = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
@@ -81,6 +82,7 @@ export async function provisionAffiliate(params: {
   });
 
   await notifyAffiliateApproved(affiliate);
+  await sendWelcome("welcome_rep", "approval", { email, name: displayName });
 
   // Begins their 90-day activity cycle when that program is on. Never blocks approval.
   try {

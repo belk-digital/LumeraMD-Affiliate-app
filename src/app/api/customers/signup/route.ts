@@ -8,6 +8,7 @@ import { isCustomerPlanKey } from "@/lib/membership/plans";
 import { getCatalog } from "@/lib/membership/plans.server";
 import { notifyMembershipRequested } from "@/lib/email/membership";
 import { authnetConfigured } from "@/lib/authnet/client";
+import { sendWelcome } from "@/lib/email/welcome";
 
 // Records a customer's chosen membership as pending_payment. Recurring billing is what activates
 // it, so nothing is charged or granted here.
@@ -93,6 +94,7 @@ export async function POST(req: NextRequest) {
     } catch (err) {
       console.error("Membership request email failed", err);
     }
+    await sendWelcome("welcome_customer", "signup", { email, name: `${firstName} ${lastName}` });
   }
 
   // With online payment set up the form sends them straight on to pay; otherwise an admin records it.

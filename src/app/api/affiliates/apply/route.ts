@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { uploadFile } from "@/lib/storage";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
+import { sendWelcome } from "@/lib/email/welcome";
 
 // Disallows <, >, ", ' and other characters that could break out of HTML/attribute
 // context when this address is later interpolated into outbound emails.
@@ -120,6 +121,8 @@ export async function POST(req: NextRequest) {
       status: "pending",
     },
   });
+
+  await sendWelcome("welcome_rep", "signup", { email: cleanEmail, name: displayName });
 
   return NextResponse.json({ ok: true, application: { id: application.id } });
 }

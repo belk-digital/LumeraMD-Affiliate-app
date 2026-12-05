@@ -734,3 +734,113 @@ model W9Form {
   @@index([salesRepSignupId])
   @@map("w9_forms")
 }
+
+// The editable welcome email, one for sales reps and one for customers. Off until an admin switches it on.
+model EmailTemplate {
+  key         String   @id // welcome_rep | welcome_customer
+  enabled     Boolean  @default(false)
+  /// signup = as soon as the form is sent, approval = rep approved / membership first activated
+  sendAt      String   @default("approval")
+  subject     String
+  heading     String
+  body        String
+  buttonLabel String?
+  buttonUrl   String?
+  /// Imported HTML. When set it is the whole email and body, heading and button are not used.
+  html        String?
+  theme       String   @default("indigo")
+  updatedAt   DateTime @updatedAt
+  updatedBy   String?
+
+  @@map("email_templates")
+}
+
+// Who has already had a welcome email, so nobody gets it twice.
+model WelcomeSend {
+  key       String
+  email     String
+  createdAt DateTime @default(now())
+
+  @@id([key, email])
+  @@map("welcome_sends")
+}
+
+model EmailSettings {
+  id            String   @id @default("global")
+  /// The business mailing address printed under bulk emails (required by CAN-SPAM).
+  postalAddress String   @default("")
+  /// The parts the address was typed as, for the form. postalAddress is the printed version.
+  address       Json?
+  updatedAt     DateTime @updatedAt
+  updatedBy     String?
+
+  @@map("email_settings")
+}
+
+// People who asked not to get bulk email. Account emails (sign in links, payments) are not affected.
+model EmailOptOut {
+  email     String   @id // lower case
+  createdAt DateTime @default(now())
+
+  @@map("email_opt_outs")
+}
+
+// One bulk email an admin sent, with the list of people it was going to when it was created.
+model Broadcast {
+  id          String               @id @default(cuid())
+  subject     String
+  heading     String
+  body        String
+  buttonLabel String?
+  buttonUrl   String?
+  /// Imported HTML. When set it is the whole email and body, heading and button are not used.
+  html        String?
+  theme       String               @default("indigo")
+  audience    String // reps | members | customers | everyone
+  /// sending = people still waiting, done = nobody left, cancelled = stopped by an admin
+  status      String               @default("sending")
+  createdBy   String?
+  createdAt   DateTime             @default(now())
+  finishedAt  DateTime?
+  recipients  BroadcastRecipient[]
+
+  @@index([createdAt])
+  @@map("broadcasts")
+}
+
+model BroadcastRecipient {
+  id          String    @id @default(cuid())
+  broadcastId String
+  broadcast   Broadcast @relation(fields: [broadcastId], references: [id], onDelete: Cascade)
+  email       String
+  name        String    @default("")
+  /// pending | sending | sent | failed | skipped (unsubscribed before their turn)
+  status      String    @default("pending")
+  claimedAt   DateTime?
+
+  @@unique([broadcastId, email])
+  @@index([broadcastId, status])
+  @@map("broadcast_recipients")
+}
+
+// A saved email an admin can start a bulk or welcome email from. It never sends by itself.
+model MessageTemplate {
+  id          String   @id @default(cuid())
+  name        String
+  category    String
+  /// draft | published | archived. Only published ones are offered when writing an email.
+  status      String   @default("draft")
+  /// Imported HTML. When set it is the whole email and body, heading and button are not used.
+  html        String?
+  theme       String   @default("indigo")
+  subject     String
+  heading     String
+  body        String
+  buttonLabel String?
+  buttonUrl   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  updatedBy   String?
+
+  @@map("message_templates")
+}

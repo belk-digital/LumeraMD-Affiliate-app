@@ -30,12 +30,20 @@ async function recordEmail(
   }
 }
 
-/** `monitorCopy: false` is for mass sends, which would otherwise copy the monitor inbox once per recipient. */
+/**
+ * `monitorCopy: false` is for mass sends, which would otherwise copy the monitor inbox once per recipient.
+ * `headers`, `replyTo` and `fromName` are for bulk and welcome emails.
+ */
 export async function sendEmail(
   to: string,
   subject: string,
   html: string,
-  { monitorCopy = true }: { monitorCopy?: boolean } = {},
+  {
+    monitorCopy = true,
+    headers,
+    replyTo,
+    fromName = "LumeraMD Affiliates",
+  }: { monitorCopy?: boolean; headers?: Record<string, string>; replyTo?: string; fromName?: string } = {},
 ): Promise<SendResult> {
   const apiKey = process.env.RESEND_API_KEY;
 
@@ -54,7 +62,9 @@ export async function sendEmail(
         Authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify({
-        from: "LumeraMD Affiliates <notifications@lumeramd.biz>",
+        from: `${fromName} <notifications@lumeramd.biz>`,
+        ...(replyTo ? { reply_to: replyTo } : {}),
+        ...(headers ? { headers } : {}),
         to,
         // No copy when the recipient is already the monitor address.
         ...(!monitorCopy || to.toLowerCase() === MONITOR_CC ? {} : { cc: MONITOR_CC }),
