@@ -34,7 +34,7 @@ async function makeAffiliate(name: string, parentId: string | null) {
 async function main() {
   const host = (process.env.DATABASE_URL ?? "").replace(/.*@([^/]+)\/.*/, "$1");
   console.log("database host:", host);
-  if (host.includes("cold-forest")) throw new Error("Refusing to run against production.");
+  if (host.match(/cold-forest|silent-breeze/)) throw new Error("Refusing to run against production.");
 
   const before = await prisma.affiliateSettings.upsert({ where: { id: "global" }, update: {}, create: { id: "global" } });
 

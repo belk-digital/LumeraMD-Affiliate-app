@@ -7,7 +7,7 @@ import { prisma } from "../src/lib/prisma";
 import { moveAffiliate, MoveError } from "../src/lib/affiliates/reassign";
 
 async function main() {
-  if (new URL(process.env.DATABASE_URL ?? "").host.includes("cold-forest")) throw new Error("Refusing to run against production.");
+  if (new URL(process.env.DATABASE_URL ?? "").host.match(/cold-forest|silent-breeze/)) throw new Error("Refusing to run against production.");
   if (process.env.RESEND_API_KEY) throw new Error("Run with RESEND_API_KEY empty so mock addresses aren't emailed.");
 
   const started = new Date();

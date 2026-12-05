@@ -13,7 +13,7 @@ const port = process.argv[3] ?? "3000";
 
 async function main() {
   const host = (process.env.DATABASE_URL ?? "").replace(/.*@([^/]+)\/.*/, "$1");
-  if (!host || host.includes("cold-forest")) {
+  if (!host || host.match(/cold-forest|silent-breeze/)) {
     throw new Error(`Refusing to run: DATABASE_URL host "${host}" is not the testing branch.`);
   }
   // Imported after dotenv so the Prisma client picks up the testing DATABASE_URL.

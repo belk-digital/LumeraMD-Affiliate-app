@@ -31,7 +31,7 @@ async function rejects(p: Promise<unknown>, status: number, re: RegExp) {
 
 async function main() {
   const host = new URL(process.env.DATABASE_URL ?? "").host;
-  if (!host || host.includes("cold-forest")) throw new Error("Refusing to run against production.");
+  if (!host || host.match(/cold-forest|silent-breeze/)) throw new Error("Refusing to run against production.");
   delete process.env.RESEND_API_KEY;
 
   const future = new Date(Date.now() + 20 * 24 * 60 * 60 * 1000);
