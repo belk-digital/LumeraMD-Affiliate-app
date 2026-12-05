@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
 import Icon, { type IconName } from "@/components/Icon";
 import BrandLogo from "@/components/BrandLogo";
 
@@ -29,7 +30,8 @@ function SideLink({ item, pathname }: { item: NavItem; pathname: string }) {
   return (
     <Link
       href={item.href}
-      className={`relative flex items-center gap-3 rounded-xl px-4 py-3 text-sm transition ${
+      aria-current={active ? "page" : undefined}
+      className={`relative flex shrink-0 items-center gap-3 rounded-xl px-4 py-2.5 text-sm transition ${
         active
           ? "bg-white/15 font-medium text-white before:absolute before:bottom-2 before:left-0 before:top-2 before:w-1 before:rounded-r-full before:bg-white"
           : "text-white/70 hover:bg-white/10 hover:text-white"
@@ -62,27 +64,39 @@ export default function AppShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const menu = useRef<HTMLDivElement>(null);
+
+  // On a short screen the current page may be further down the menu than what's showing.
+  useEffect(() => {
+    menu.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" });
+  }, [pathname]);
 
   return (
     <div className="flex min-h-screen bg-page-bg">
       <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col bg-primary px-3 py-5 md:flex">
-        <Link href={logoHref} className="mb-5 block px-3" aria-label="LumeraMD home">
-          <BrandLogo variant="white" className="-mx-3 -mt-3 -mb-4 h-28 w-28" />
+        <Link href={logoHref} className="mb-3 block shrink-0 px-3" aria-label="LumeraMD home">
+          <BrandLogo variant="white" className="-mx-3 -mt-3 -mb-4 h-24 w-24" />
           <div className="text-sm text-white/70">{brandLabel}</div>
         </Link>
 
-        <nav className="flex-1 space-y-1">
-          {mainNav.map((item) => (
-            <SideLink key={item.label} item={item} pathname={pathname} />
-          ))}
-        </nav>
+        <div
+          ref={menu}
+          className="-mr-2 flex min-h-0 flex-1 flex-col overflow-y-auto pr-2 [scrollbar-color:rgba(255,255,255,0.25)_transparent] [scrollbar-width:thin]"
+        >
+          <nav className="space-y-0.5">
+            {mainNav.map((item) => (
+              <SideLink key={item.label} item={item} pathname={pathname} />
+            ))}
+          </nav>
 
-        <div className="space-y-1 border-t border-white/15 pt-4">
-          {bottomNav.map((item) => (
-            <SideLink key={item.label} item={item} pathname={pathname} />
-          ))}
+          <div className="mt-auto space-y-0.5 pt-3">
+            <div className="mb-2 border-t border-white/15" />
+            {bottomNav.map((item) => (
+              <SideLink key={item.label} item={item} pathname={pathname} />
+            ))}
+          </div>
         </div>
-        <div className="mt-4 border-t border-white/15 pt-4">{sidebarFooter}</div>
+        <div className="mt-3 shrink-0 border-t border-white/15 pt-3">{sidebarFooter}</div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
