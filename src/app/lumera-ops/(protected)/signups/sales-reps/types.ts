@@ -10,6 +10,8 @@ export interface RepData {
   plan: string | null;
   hasResume: boolean;
   resumeFileName: string | null;
+  /** The newest W-9 they've uploaded. */
+  w9: { id: string; fileName: string } | null;
   referrer: string | null;
   appliedOn: string;
   status: string;

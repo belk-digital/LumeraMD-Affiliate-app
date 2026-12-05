@@ -10,6 +10,7 @@ import { requireAffiliateAccess } from "@/lib/affiliates/access";
 import DashboardShell from "./DashboardShell";
 import { hasMembership } from "@/lib/customers/crossLinks";
 import CopyableRow from "./CopyableRow";
+import W9Banner from "@/components/W9Banner";
 import { Card } from "./ui";
 import { canSeeTeam } from "@/lib/affiliates/team";
 
@@ -61,6 +62,7 @@ export default async function DashboardPage({
       hasMembership={await hasMembership(affiliate.userEmail)}
     >
       <div className="space-y-6 p-4 md:p-6">
+        <W9Banner affiliateId={affiliate.id} />
         <div className="animate-fade-up">
           <h1 className="font-heading text-2xl font-semibold text-ink">
             Welcome back, {name.split(/[\s@]/)[0]}

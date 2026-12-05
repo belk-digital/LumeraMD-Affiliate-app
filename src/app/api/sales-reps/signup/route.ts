@@ -10,6 +10,8 @@ import { notifyAdminNewSalesRep } from "@/lib/email/admin";
 import type { PlanKey } from "@/lib/membership/plans";
 import { getCatalog } from "@/lib/membership/plans.server";
 import { currentAgreement } from "@/lib/agreements/service";
+import { W9Error, storeW9File } from "@/lib/w9/service";
+import { MAX_W9_BYTES } from "@/lib/w9/rules";
 
 const MAX_RESUME_BYTES = 8 * 1024 * 1024; // 8MB
 const ALLOWED_RESUME_TYPES: Record<string, string> = {
@@ -113,9 +115,24 @@ export async function POST(req: NextRequest) {
     resumeData = { key, name: resume.name.slice(0, 200), type: resume.type };
   }
 
+  // Optional here: they can also upload it from their dashboard once approved.
+  const w9 = form.get("w9");
+  let w9Data: Awaited<ReturnType<typeof storeW9File>> | null = null;
+  if (w9 instanceof File && w9.size > 0) {
+    if (w9.size > MAX_W9_BYTES) {
+      return NextResponse.json({ error: "That W-9 file is too large (4MB max)." }, { status: 400 });
+    }
+    try {
+      w9Data = await storeW9File({ name: w9.name, body: Buffer.from(await w9.arrayBuffer()) });
+    } catch (err) {
+      if (err instanceof W9Error) return NextResponse.json({ error: err.message }, { status: err.status });
+      throw err;
+    }
+  }
+
   const referredByAffiliateId = await resolveReferrerId(req, referralSlug, email, { forTeam: true });
 
-  // The signup and its acceptance are saved together: neither exists without the other.
+  // The signup, its acceptance and its W-9 are saved together.
   const signup = await prisma.$transaction(async (tx) => {
     const created = await tx.salesRepSignup.create({
       data: {
@@ -144,6 +161,9 @@ export async function POST(req: NextRequest) {
           source: "signup",
         },
       });
+    }
+    if (w9Data) {
+      await tx.w9Form.create({ data: { ...w9Data, salesRepSignupId: created.id, source: "signup" } });
     }
     return created;
   });

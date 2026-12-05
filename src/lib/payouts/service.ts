@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import type { AffiliatePayout, Prisma } from "@/generated/prisma/client";
 import { updateAffiliateStats } from "@/lib/affiliates/stats";
 import { createNotification } from "@/lib/notifications/create";
+import { w9BlocksPayout } from "@/lib/w9/service";
 import {
   notifyPayoutApproved,
   notifyPayoutPaid,
@@ -65,6 +66,9 @@ export async function requestPayout(
   if (details !== undefined && details !== null && (typeof details !== "object" || Array.isArray(details))) {
     throw new PayoutError("Payout details are not valid.", 400);
   }
+
+  const w9Problem = await w9BlocksPayout(affiliateId);
+  if (w9Problem) throw new PayoutError(w9Problem, 409);
 
   const { payout, affiliate } = await prisma.$transaction(
     async (tx) => {

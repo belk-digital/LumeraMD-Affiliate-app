@@ -14,7 +14,9 @@ export type NotificationType =
   | "payout_rejected"
   | "activity_warning"
   | "activity_passed"
-  | "activity_suspended";
+  | "activity_suspended"
+  | "w9_verified"
+  | "w9_rejected";
 
 export async function createNotification(
   affiliateId: string,
