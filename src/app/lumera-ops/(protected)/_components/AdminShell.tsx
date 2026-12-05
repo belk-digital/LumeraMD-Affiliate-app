@@ -94,10 +94,11 @@ function buildMainNav({
       isActive: (p) => p.startsWith("/lumera-ops/reports"),
     },
     {
-      href: "/lumera-ops/email-logs",
-      label: "Email logs",
+      href: "/lumera-ops/emails",
+      label: "Emails",
       icon: "mail",
-      isActive: (p) => p.startsWith("/lumera-ops/email-logs"),
+      // Email Logs is a tab of this section.
+      isActive: (p) => p.startsWith("/lumera-ops/email"),
     },
     {
       href: "/lumera-ops/portal",

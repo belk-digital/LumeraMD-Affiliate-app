@@ -12,6 +12,7 @@ import { getCatalog } from "@/lib/membership/plans.server";
 import { currentAgreement } from "@/lib/agreements/service";
 import { W9Error, storeW9File } from "@/lib/w9/service";
 import { MAX_W9_BYTES } from "@/lib/w9/rules";
+import { sendWelcome } from "@/lib/email/welcome";
 
 const MAX_RESUME_BYTES = 8 * 1024 * 1024; // 8MB
 const ALLOWED_RESUME_TYPES: Record<string, string> = {
@@ -186,6 +187,7 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     console.error("Admin signup email failed", err);
   }
+  await sendWelcome("welcome_rep", "signup", { email, name: `${firstName} ${lastName}` });
 
   return NextResponse.json({ ok: true, signup: { id: signup.id } });
 }

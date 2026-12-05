@@ -2,6 +2,8 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requireAdminPage } from "@/lib/admin/requireAdmin";
 import StatusPill from "@/components/StatusPill";
+import EmailTabs from "../emails/EmailTabs";
+import PageHeader from "../emails/PageHeader";
 import type { Prisma } from "@/generated/prisma/client";
 
 export const dynamic = "force-dynamic";
@@ -59,14 +61,12 @@ export default async function EmailLogsPage({
   const keep = { q, status, range };
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6 p-4 md:p-6">
-      <div>
-        <h1 className="font-heading text-3xl font-bold text-ink">Email logs</h1>
-        <p className="mt-1.5 text-sm font-medium text-ink/60">
-          Every email the app sends, to customers, affiliates and admins. Only the recipient, subject and result are kept, never the
-          message itself.
-        </p>
-      </div>
+    <div className="mx-auto w-full max-w-7xl space-y-5 p-4 md:p-6">
+      <PageHeader
+        title="Email Logs"
+        about="Every email the app sends, to customers, affiliates and admins. Only the recipient, subject and result are kept, never the message itself."
+      />
+      <EmailTabs active="logs" />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {[
