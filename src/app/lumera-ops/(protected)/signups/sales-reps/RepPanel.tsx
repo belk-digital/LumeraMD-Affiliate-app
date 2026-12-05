@@ -201,21 +201,41 @@ export default function RepPanel({
       )}
 
       {tab === "documents" && (
-        <div className="rounded-xl border border-line p-4">
-          <h3 className="mb-2 flex items-center gap-2 font-heading text-sm font-semibold text-ink">
-            <FileText className="h-4 w-4 text-ink/40" />
-            Resume
-          </h3>
-          {rep.hasResume ? (
-            <a
-              href={`/api/lumera-ops/sales-reps/${rep.id}/resume`}
-              className="inline-flex items-center gap-1.5 font-medium text-primary hover:underline"
-            >
-              {rep.resumeFileName ? `Download ${rep.resumeFileName}` : "Download resume"} &rarr;
-            </a>
-          ) : (
-            <p className="text-xs text-ink/50">No resume was attached.</p>
-          )}
+        <div className="space-y-3">
+          <div className="rounded-xl border border-line p-4">
+            <h3 className="mb-2 flex items-center gap-2 font-heading text-sm font-semibold text-ink">
+              <FileText className="h-4 w-4 text-ink/40" />
+              Resume
+            </h3>
+            {rep.hasResume ? (
+              <a
+                href={`/api/lumera-ops/sales-reps/${rep.id}/resume`}
+                className="inline-flex items-center gap-1.5 font-medium text-primary hover:underline"
+              >
+                {rep.resumeFileName ? `Download ${rep.resumeFileName}` : "Download resume"} &rarr;
+              </a>
+            ) : (
+              <p className="text-xs text-ink/50">No resume was attached.</p>
+            )}
+          </div>
+          <div className="rounded-xl border border-line p-4">
+            <h3 className="mb-2 flex items-center gap-2 font-heading text-sm font-semibold text-ink">
+              <FileText className="h-4 w-4 text-ink/40" />
+              Signed W-9
+            </h3>
+            {rep.w9 ? (
+              <a
+                href={`/api/lumera-ops/w9/${rep.w9.id}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 break-all font-medium text-primary hover:underline"
+              >
+                View {rep.w9.fileName} &rarr;
+              </a>
+            ) : (
+              <p className="text-xs text-ink/50">No W-9 has been uploaded.</p>
+            )}
+          </div>
         </div>
       )}
 

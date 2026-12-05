@@ -57,7 +57,8 @@ export default async function SalesRepsPage({
   ]);
 
   const referrerIds = [...new Set(rows.map((r) => r.referredByAffiliateId).filter((id): id is string => !!id))];
-  const [referrers, memberships] = await Promise.all([
+  const linkedIds = rows.map((r) => r.linkedAffiliateId).filter((id): id is string => !!id);
+  const [referrers, memberships, w9Forms] = await Promise.all([
     prisma.affiliate.findMany({
       where: { id: { in: referrerIds } },
       select: { id: true, displayName: true, userEmail: true },
@@ -66,6 +67,12 @@ export default async function SalesRepsPage({
     prisma.customerSignup.findMany({
       where: { plan: "agent", email: { in: rows.map((r) => r.email), mode: "insensitive" } },
       orderBy: { createdAt: "desc" },
+    }),
+    // W-9s sent with the signup, or later from the dashboard. Newest first.
+    prisma.w9Form.findMany({
+      where: { OR: [{ salesRepSignupId: { in: rows.map((r) => r.id) } }, { affiliateId: { in: linkedIds } }] },
+      select: { id: true, fileName: true, salesRepSignupId: true, affiliateId: true },
+      orderBy: { uploadedAt: "desc" },
     }),
   ]);
   const referrerName = new Map(referrers.map((r) => [r.id, r.displayName ?? r.userEmail]));
@@ -77,6 +84,7 @@ export default async function SalesRepsPage({
   const reps: RepData[] = rows.map((r) => {
     const plan = r.plan ? catalog.plans[r.plan as PlanKey] : undefined;
     const member = r.linkedAffiliateId ? membershipByEmail.get(r.email.toLowerCase()) : undefined;
+    const w9 = w9Forms.find((f) => f.salesRepSignupId === r.id || (!!r.linkedAffiliateId && f.affiliateId === r.linkedAffiliateId));
     return {
       id: r.id,
       name: [r.firstName, r.lastName].filter(Boolean).join(" ") || r.email.split("@")[0],
@@ -87,6 +95,7 @@ export default async function SalesRepsPage({
       plan: r.plan ? (plan ? `${planLabel(r.plan, catalog.plans)} · ${usd(plan.monthlyPrice)}/mo` : r.plan) : null,
       hasResume: !!r.resumeStorageKey,
       resumeFileName: r.resumeFileName,
+      w9: w9 ? { id: w9.id, fileName: w9.fileName } : null,
       referrer: r.referredByAffiliateId ? (referrerName.get(r.referredByAffiliateId) ?? null) : null,
       appliedOn: shortDate(r.createdAt),
       status: r.status,

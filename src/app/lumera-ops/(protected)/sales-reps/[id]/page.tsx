@@ -20,7 +20,7 @@ function Stat({ label, value }: { label: string; value: string | number }) {
   return (
     <div className="flex flex-col justify-center px-6 py-5">
       <p className="text-xs font-medium text-ink/50">{label}</p>
-      <p className="mt-1 truncate font-heading text-2xl font-bold text-ink">{value}</p>
+      <p className="mt-1 break-words font-heading text-xl font-bold leading-snug text-ink">{value}</p>
     </div>
   );
 }
@@ -74,6 +74,12 @@ export default async function SalesRepProfilePage({ params }: { params: Promise<
       orderBy: { createdAt: "desc" },
     }),
   ]);
+
+  // The newest W-9 from this signup, or from the dashboard once they're approved.
+  const w9 = await prisma.w9Form.findFirst({
+    where: { OR: [{ salesRepSignupId: rep.id }, ...(rep.linkedAffiliateId ? [{ affiliateId: rep.linkedAffiliateId }] : [])] },
+    orderBy: { uploadedAt: "desc" },
+  });
 
   const name = [rep.firstName, rep.lastName].filter(Boolean).join(" ") || rep.email.split("@")[0];
   const plan = rep.plan ? (await getCatalog()).plans[rep.plan as PlanKey] : undefined;
@@ -145,6 +151,15 @@ export default async function SalesRepProfilePage({ params }: { params: Promise<
             </dl>
           </Card>
 
+          <Card title="Signed W-9">
+            {w9 ? (
+              <a href={`/api/lumera-ops/w9/${w9.id}`} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-primary hover:underline">
+                View {w9.fileName} &rarr;
+              </a>
+            ) : (
+              <p className="text-sm text-ink/50">No W-9 has been uploaded.</p>
+            )}
+          </Card>
           <Card title="Resume">
             {rep.resumeStorageKey ? (
               <a

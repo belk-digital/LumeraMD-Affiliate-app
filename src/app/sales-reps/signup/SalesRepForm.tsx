@@ -6,6 +6,7 @@ import { useState } from "react";
 import Icon from "@/components/Icon";
 import PhoneField from "@/components/PhoneField";
 import AgreementViewer from "@/components/AgreementViewer";
+import { BLANK_W9_URL, MAX_W9_BYTES, W9_ACCEPT } from "@/lib/w9/rules";
 import type { MembershipPlan } from "@/lib/membership/plans";
 
 const inputClass =
@@ -49,12 +50,18 @@ export default function SalesRepForm({
   const [plan, setPlan] = useState(PLAN_OPTIONS[0].key);
   const [resume, setResume] = useState<File | null>(null);
   const [agreed, setAgreed] = useState(false);
+  const [w9, setW9] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    // The two files travel in one request, which the host caps at about 4.5MB.
+    if (w9 && (resume?.size ?? 0) + w9.size > MAX_W9_BYTES) {
+      setError("Your resume and W-9 together must be under 4MB. You can leave the W-9 out and upload it after approval.");
+      return;
+    }
     setSubmitting(true);
 
     try {
@@ -63,6 +70,7 @@ export default function SalesRepForm({
       body.append("plan", plan);
       if (referralSlug) body.append("referralSlug", referralSlug);
       if (resume) body.append("resume", resume);
+      if (w9) body.append("w9", w9);
       if (agreement) {
         body.append("agreementId", agreement.id);
         body.append("agreementAccepted", String(agreed));
@@ -246,6 +254,21 @@ export default function SalesRepForm({
           })}
         </div>
       </fieldset>
+
+      <div>
+        <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-2">
+          <span className="text-sm font-medium text-ink">Signed W-9 {optional}</span>
+          <a href={BLANK_W9_URL} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-primary hover:underline">
+            Get the blank W-9 (IRS)
+          </a>
+        </div>
+        <label className="flex cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl border border-dashed border-primary/30 bg-primary-light/30 px-4 py-4 text-center transition hover:bg-primary-light/60">
+          <Icon name="upload" className="h-5 w-5 text-primary" />
+          <span className="break-all text-sm font-medium text-primary">{w9 ? w9.name : "Upload your signed W-9"}</span>
+          <span className="text-xs text-ink/50">PDF, PNG or JPG. Needed for tax reporting; you can also add it later.</span>
+          <input type="file" className="sr-only" accept={W9_ACCEPT} onChange={(e) => setW9(e.target.files?.[0] ?? null)} />
+        </label>
+      </div>
 
       {agreement && (
         <div className="space-y-3">

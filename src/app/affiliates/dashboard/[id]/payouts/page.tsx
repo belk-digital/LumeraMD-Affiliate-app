@@ -5,6 +5,7 @@ import { pctChange } from "@/lib/metrics";
 import DashboardShell from "../DashboardShell";
 import { hasMembership } from "@/lib/customers/crossLinks";
 import { PayoutsClient } from "./PayoutsClient";
+import W9Banner from "@/components/W9Banner";
 import { canSeeTeam } from "@/lib/affiliates/team";
 
 export default async function PayoutsPage({
@@ -75,6 +76,9 @@ export default async function PayoutsPage({
       showTeam={await canSeeTeam(affiliate)}
       hasMembership={await hasMembership(affiliate.userEmail)}
     >
+      <div className="px-4 pt-4 empty:hidden md:px-6 md:pt-6">
+        <W9Banner affiliateId={affiliate.id} />
+      </div>
       <PayoutsClient 
         affiliate={affiliate}
         payouts={payouts}

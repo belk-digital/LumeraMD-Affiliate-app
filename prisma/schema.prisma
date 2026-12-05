@@ -456,6 +456,10 @@ model AffiliateSettings {
   defaultParentOverrideRate     Float    @default(3)
   defaultCanRecruit             Boolean  @default(false)
 
+  // When on, an affiliate needs a verified W-9 before they can request a payout. Off until an admin
+  // turns it on, so people who haven't been asked for one yet aren't blocked.
+  w9Required                    Boolean  @default(false)
+
   // Unilevel compensation plan (from the client's spreadsheet). Off by default: when off, the
   // legacy flat-rate + single-parent override applies. Values the client hasn't specified
   // (personal sales requirement, what counts as an "active" recruit) default to the least
@@ -707,4 +711,26 @@ model AgreementAcceptance {
   @@unique([agreementId, salesRepSignupId])
   @@index([affiliateId])
   @@map("agreement_acceptances")
+}
+
+// A signed IRS Form W-9, kept as a file (we never type or store the tax number itself). Uploaded on
+// the rep signup form (salesRepSignupId) or by a signed-in affiliate (affiliateId), and never
+// matched by email, as for agreement acceptances. Every upload is kept.
+model W9Form {
+  id               String    @id @default(cuid())
+  affiliateId      String?
+  salesRepSignupId String?
+  fileKey          String
+  fileName         String
+  fileType         String
+  source           String // signup | dashboard
+  status           String    @default("pending") // pending | verified | rejected
+  rejectReason     String?
+  reviewedBy       String?
+  reviewedAt       DateTime?
+  uploadedAt       DateTime  @default(now())
+
+  @@index([affiliateId])
+  @@index([salesRepSignupId])
+  @@map("w9_forms")
 }

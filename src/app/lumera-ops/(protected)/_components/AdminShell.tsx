@@ -45,6 +45,12 @@ function buildMainNav({
       isActive: (p) => p.startsWith("/lumera-ops/agreements"),
     },
     {
+      href: "/lumera-ops/w9",
+      label: "W-9 forms",
+      icon: "clipboard",
+      isActive: (p) => p.startsWith("/lumera-ops/w9"),
+    },
+    {
       href: "/lumera-ops/plans",
       label: "Membership plans",
       icon: "star",

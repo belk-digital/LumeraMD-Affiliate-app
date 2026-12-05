@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import Link from "next/link";
 import { currentAgreement } from "@/lib/agreements/service";
+import W9Card from "@/components/W9Card";
+import { w9Required, w9StatusFor } from "@/lib/w9/service";
 import DashboardShell from "../DashboardShell";
 import { hasMembership } from "@/lib/customers/crossLinks";
 import SettingsForm from "./SettingsForm";
@@ -20,6 +22,7 @@ export default async function SettingsPage({
   if (!affiliate) notFound();
 
   const agreement = await currentAgreement();
+  const [w9, w9IsRequired] = await Promise.all([w9StatusFor(id), w9Required()]);
   const appBaseUrl = process.env.APP_BASE_URL ?? "";
   const referralLink = `${appBaseUrl}/ref/${affiliate.referralSlug}`;
 
@@ -60,6 +63,13 @@ export default async function SettingsPage({
             referralSlug: affiliate.referralSlug,
             shopifyDiscountCode: affiliate.shopifyDiscountCode ?? "",
           }}
+        />
+
+        <W9Card
+          state={w9.state}
+          fileName={w9.form?.fileName ?? null}
+          rejectReason={w9.form?.rejectReason ?? null}
+          required={w9IsRequired}
         />
 
         {agreement && (
