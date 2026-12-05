@@ -47,7 +47,7 @@ function order(id: string, email: string | null, subtotal: number, discountTotal
 async function main() {
   const host = (process.env.DATABASE_URL ?? "").replace(/.*@([^/]+)\/.*/, "$1");
   console.log("database host:", host);
-  if (!host || host.includes("cold-forest")) throw new Error("Refusing to run against production.");
+  if (!host || host.match(/cold-forest|silent-breeze/)) throw new Error("Refusing to run against production.");
 
   const before = await prisma.affiliateSettings.upsert({ where: { id: "global" }, update: {}, create: { id: "global" } });
   const setSettings = (data: Record<string, unknown>) => prisma.affiliateSettings.update({ where: { id: "global" }, data });

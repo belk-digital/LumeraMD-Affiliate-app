@@ -22,7 +22,7 @@ const get = (url: string, headers: Record<string, string> = {}) => fetch(url, { 
 async function main() {
   const host = (process.env.DATABASE_URL ?? "").replace(/.*@([^/]+)\/.*/, "$1");
   say(`database host: ${host}   server: ${BASE}`);
-  if (!host || host.includes("cold-forest")) throw new Error("Refusing to run against production.");
+  if (!host || host.match(/cold-forest|silent-breeze/)) throw new Error("Refusing to run against production.");
   if (!/^https?:\/\/(localhost|127\.0\.0\.1)/.test(BASE)) throw new Error("Refusing to run against anything but a local server.");
   if (!SECRET) throw new Error("Set CLIENT_SECRET.");
 

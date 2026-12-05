@@ -1,0 +1,4 @@
+# Never upload local settings or secrets with a deploy; Vercel has its own environment variables.
+# Note: src/generated (the Prisma client) must stay out of this file, the build needs it.
+.env*
+.claude

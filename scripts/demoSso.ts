@@ -157,7 +157,7 @@ function startPortal() {
 async function main() {
   const dbUrl = process.env.DATABASE_URL ?? "";
   const host = dbUrl.replace(/.*@([^/]+)\/.*/, "$1");
-  if (!host || dbUrl === host || host.includes("cold-forest")) {
+  if (!host || dbUrl === host || host.match(/cold-forest|silent-breeze/)) {
     throw new Error("Refusing to run: the database isn't the dev database. Run it with --env-file=.env.local");
   }
 

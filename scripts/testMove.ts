@@ -18,7 +18,7 @@ async function move(id: string, parentId: string | null, cookie?: string) {
 
 async function main() {
   const host = new URL(process.env.DATABASE_URL ?? "").host;
-  if (host.includes("cold-forest")) throw new Error("Refusing to run against production.");
+  if (host.match(/cold-forest|silent-breeze/)) throw new Error("Refusing to run against production.");
 
   const cookie = createSessionToken("test@example.com");
   const mocks = await prisma.affiliate.findMany({

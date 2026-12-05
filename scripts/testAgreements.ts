@@ -39,7 +39,7 @@ const draft = (version: string, body = "%PDF-1.4 test") =>
 async function main() {
   const host = (process.env.DATABASE_URL ?? "").replace(/.*@([^/]+)\/.*/, "$1");
   say(`database host: ${host}`);
-  if (!host || host.includes("cold-forest")) throw new Error("Refusing to run against production.");
+  if (!host || host.match(/cold-forest|silent-breeze/)) throw new Error("Refusing to run against production.");
   if (await currentAgreement()) throw new Error("An agreement is already published here; not running over it.");
 
   const make = (n: string) =>

@@ -14,7 +14,7 @@ const input = (over: Record<string, unknown>) =>
   );
 
 async function main() {
-  if (new URL(process.env.DATABASE_URL ?? "").host.includes("cold-forest")) throw new Error("Refusing to run against production.");
+  if (new URL(process.env.DATABASE_URL ?? "").host.match(/cold-forest|silent-breeze/)) throw new Error("Refusing to run against production.");
   if (process.env.RESEND_API_KEY) throw new Error("Run with RESEND_API_KEY empty.");
   if (process.env.SKIP_SHOPIFY !== "true") throw new Error("Run with SKIP_SHOPIFY=true so no real discount codes are created.");
 

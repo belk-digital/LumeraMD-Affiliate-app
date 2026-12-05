@@ -36,7 +36,7 @@ async function api(name: string, body: object) {
 async function main() {
   const host = (process.env.DATABASE_URL ?? "").replace(/.*@([^/]+)\/.*/, "$1");
   console.log("database host:", host);
-  if (!host || host.includes("cold-forest")) throw new Error("Refusing to run against production.");
+  if (!host || host.match(/cold-forest|silent-breeze/)) throw new Error("Refusing to run against production.");
   if (process.env.AUTHNET_ENV !== "sandbox") throw new Error("Refusing to run: AUTHNET_ENV must be 'sandbox'.");
 
   const email = `${TAG}@example.test`;

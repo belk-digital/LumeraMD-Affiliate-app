@@ -34,7 +34,7 @@ async function refused(call: Promise<unknown>, status: number) {
 async function main() {
   const host = (process.env.DATABASE_URL ?? "").replace(/.*@([^/]+)\/.*/, "$1");
   say(`database host: ${host}`);
-  if (!host || host.includes("cold-forest")) throw new Error("Refusing to run against production.");
+  if (!host || host.match(/cold-forest|silent-breeze/)) throw new Error("Refusing to run against production.");
 
   const affiliate = await prisma.affiliate.create({
     data: { userEmail: `${TAG}@example.test`, status: "approved", referralSlug: TAG, minimumPayoutThreshold: 50 },

@@ -37,7 +37,7 @@ async function login(email: string) {
 async function main() {
   const host = (process.env.DATABASE_URL ?? "").replace(/.*@([^/]+)\/.*/, "$1");
   console.log("database host:", host);
-  if (!host || host.includes("cold-forest")) throw new Error("Refusing to run against production.");
+  if (!host || host.match(/cold-forest|silent-breeze/)) throw new Error("Refusing to run against production.");
 
   const approved = await prisma.affiliate.create({
     data: { userEmail: `${TAG}-ok@example.test`, status: "approved", referralSlug: `${TAG}-ok` },

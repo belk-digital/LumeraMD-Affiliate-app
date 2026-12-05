@@ -50,7 +50,7 @@ async function main() {
   if (!email) throw new Error("Usage: seedHierarchyMock.ts <affiliate email> [--remove]");
   const host = (process.env.DATABASE_URL ?? "").replace(/.*@([^/]+)\/.*/, "$1");
   console.log("database host:", host);
-  if (host.includes("cold-forest")) throw new Error("Refusing to run against production.");
+  if (host.match(/cold-forest|silent-breeze/)) throw new Error("Refusing to run against production.");
 
   const target = await prisma.affiliate.findFirst({ where: { userEmail: { equals: email, mode: "insensitive" } } });
   if (!target) throw new Error(`No affiliate with email ${email}`);
