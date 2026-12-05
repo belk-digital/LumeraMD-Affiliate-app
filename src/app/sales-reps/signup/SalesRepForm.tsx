@@ -50,6 +50,7 @@ export default function SalesRepForm({
   const [plan, setPlan] = useState(PLAN_OPTIONS[0].key);
   const [resume, setResume] = useState<File | null>(null);
   const [agreed, setAgreed] = useState(false);
+  const [reading, setReading] = useState(false);
   const [w9, setW9] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -273,13 +274,21 @@ export default function SalesRepForm({
       {agreement && (
         <div className="space-y-3">
           <h2 className="font-heading text-base font-semibold text-ink">Agreement</h2>
-          <AgreementViewer id={agreement.id} title={agreement.title} version={agreement.version} />
+          <AgreementViewer
+            id={agreement.id}
+            title={agreement.title}
+            version={agreement.version}
+            open={reading}
+            onOpenChange={setReading}
+            onAgree={() => setAgreed(true)}
+          />
           <label className="flex items-start gap-2.5 text-sm text-ink/80">
             <input
               type="checkbox"
               required
               checked={agreed}
-              onChange={(e) => setAgreed(e.target.checked)}
+              // Ticking it opens the document; agreeing there is what ticks it.
+              onChange={(e) => (e.target.checked ? setReading(true) : setAgreed(false))}
               className="mt-0.5 h-4 w-4 rounded border-line accent-primary"
             />
             <span>
