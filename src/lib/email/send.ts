@@ -30,7 +30,13 @@ async function recordEmail(
   }
 }
 
-export async function sendEmail(to: string, subject: string, html: string): Promise<SendResult> {
+/** `monitorCopy: false` is for mass sends, which would otherwise copy the monitor inbox once per recipient. */
+export async function sendEmail(
+  to: string,
+  subject: string,
+  html: string,
+  { monitorCopy = true }: { monitorCopy?: boolean } = {},
+): Promise<SendResult> {
   const apiKey = process.env.RESEND_API_KEY;
 
   if (!apiKey) {
@@ -51,7 +57,7 @@ export async function sendEmail(to: string, subject: string, html: string): Prom
         from: "LumeraMD Affiliates <notifications@lumeramd.biz>",
         to,
         // No copy when the recipient is already the monitor address.
-        ...(to.toLowerCase() === MONITOR_CC ? {} : { cc: MONITOR_CC }),
+        ...(!monitorCopy || to.toLowerCase() === MONITOR_CC ? {} : { cc: MONITOR_CC }),
         subject,
         html,
       }),

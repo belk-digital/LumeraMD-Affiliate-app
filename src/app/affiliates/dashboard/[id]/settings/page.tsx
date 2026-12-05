@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import Link from "next/link";
+import { currentAgreement } from "@/lib/agreements/service";
 import DashboardShell from "../DashboardShell";
 import { hasMembership } from "@/lib/customers/crossLinks";
 import SettingsForm from "./SettingsForm";
@@ -17,6 +19,7 @@ export default async function SettingsPage({
   const affiliate = await prisma.affiliate.findUnique({ where: { id } });
   if (!affiliate) notFound();
 
+  const agreement = await currentAgreement();
   const appBaseUrl = process.env.APP_BASE_URL ?? "";
   const referralLink = `${appBaseUrl}/ref/${affiliate.referralSlug}`;
 
@@ -58,6 +61,23 @@ export default async function SettingsPage({
             shopifyDiscountCode: affiliate.shopifyDiscountCode ?? "",
           }}
         />
+
+        {agreement && (
+          <div className="rounded-2xl border border-line bg-white p-5 shadow-sm">
+            <h2 className="font-heading text-base font-semibold text-ink">Agreement</h2>
+            <p className="mt-1 text-sm text-ink/60">
+              {agreement.title}, version {agreement.version}
+            </p>
+            <div className="mt-3 flex gap-4 text-sm font-semibold text-primary">
+              <Link href="/affiliates/agreement" className="hover:underline">
+                View
+              </Link>
+              <a href={`/api/agreements/${agreement.id}/file?download=1`} className="hover:underline">
+                Download
+              </a>
+            </div>
+          </div>
+        )}
       </div>
     </DashboardShell>
   );

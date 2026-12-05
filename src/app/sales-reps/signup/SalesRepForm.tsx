@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import Icon from "@/components/Icon";
 import PhoneField from "@/components/PhoneField";
+import AgreementViewer from "@/components/AgreementViewer";
 import type { MembershipPlan } from "@/lib/membership/plans";
 
 const inputClass =
@@ -24,7 +25,16 @@ const SALES_TYPES = [
   "Other",
 ];
 
-export default function SalesRepForm({ referralSlug, agentPlan }: { referralSlug?: string; agentPlan: MembershipPlan }) {
+export default function SalesRepForm({
+  referralSlug,
+  agentPlan,
+  agreement,
+}: {
+  referralSlug?: string;
+  agentPlan: MembershipPlan;
+  /** The published agreement they must accept, or null when none is published. */
+  agreement: { id: string; title: string; version: string } | null;
+}) {
   // Plans offered on this form. Today only the rep plan; add more here and the picker grows with them.
   const PLAN_OPTIONS = [agentPlan];
   const [submitted, setSubmitted] = useState(false);
@@ -38,6 +48,7 @@ export default function SalesRepForm({ referralSlug, agentPlan }: { referralSlug
   });
   const [plan, setPlan] = useState(PLAN_OPTIONS[0].key);
   const [resume, setResume] = useState<File | null>(null);
+  const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -52,6 +63,10 @@ export default function SalesRepForm({ referralSlug, agentPlan }: { referralSlug
       body.append("plan", plan);
       if (referralSlug) body.append("referralSlug", referralSlug);
       if (resume) body.append("resume", resume);
+      if (agreement) {
+        body.append("agreementId", agreement.id);
+        body.append("agreementAccepted", String(agreed));
+      }
 
       const res = await fetch("/api/sales-reps/signup", { method: "POST", body });
       const data = await res.json().catch(() => ({}));
@@ -231,6 +246,25 @@ export default function SalesRepForm({ referralSlug, agentPlan }: { referralSlug
           })}
         </div>
       </fieldset>
+
+      {agreement && (
+        <div className="space-y-3">
+          <h2 className="font-heading text-base font-semibold text-ink">Agreement</h2>
+          <AgreementViewer id={agreement.id} title={agreement.title} version={agreement.version} />
+          <label className="flex items-start gap-2.5 text-sm text-ink/80">
+            <input
+              type="checkbox"
+              required
+              checked={agreed}
+              onChange={(e) => setAgreed(e.target.checked)}
+              className="mt-0.5 h-4 w-4 rounded border-line accent-primary"
+            />
+            <span>
+              I have read and agree to the {agreement.title}.{required}
+            </span>
+          </label>
+        </div>
+      )}
 
       {error && <p className="rounded-lg bg-error/10 px-3 py-2 text-sm text-error">{error}</p>}
 

@@ -2,6 +2,7 @@ import SignupLayout from "@/components/SignupLayout";
 import { getInviter } from "@/lib/signup";
 import SalesRepForm from "./SalesRepForm";
 import { getCatalog } from "@/lib/membership/plans.server";
+import { currentAgreement } from "@/lib/agreements/service";
 
 export const metadata = { title: "Become an affiliate · LumeraMD" };
 
@@ -12,6 +13,7 @@ export default async function SalesRepSignupPage({
 }) {
   const inviter = await getInviter((await searchParams).ref, { forTeam: true });
   const agentPlan = (await getCatalog()).plans.agent;
+  const agreement = await currentAgreement();
 
   return (
     <SignupLayout
@@ -33,7 +35,11 @@ export default async function SalesRepSignupPage({
             : "You were invited by a LumeraMD affiliate."}
         </p>
       )}
-      <SalesRepForm referralSlug={inviter?.slug} agentPlan={agentPlan} />
+      <SalesRepForm
+        referralSlug={inviter?.slug}
+        agentPlan={agentPlan}
+        agreement={agreement ? { id: agreement.id, title: agreement.title, version: agreement.version } : null}
+      />
     </SignupLayout>
   );
 }

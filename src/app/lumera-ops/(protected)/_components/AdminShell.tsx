@@ -39,6 +39,12 @@ function buildMainNav({
       isActive: (p) => p.startsWith("/lumera-ops/signups"),
     },
     {
+      href: "/lumera-ops/agreements",
+      label: "Agreement",
+      icon: "document",
+      isActive: (p) => p.startsWith("/lumera-ops/agreements"),
+    },
+    {
       href: "/lumera-ops/plans",
       label: "Membership plans",
       icon: "star",

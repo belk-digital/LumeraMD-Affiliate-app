@@ -9,6 +9,7 @@ import { EMAIL_RE, resolveReferrerId } from "@/lib/signup";
 import { notifyAdminNewSalesRep } from "@/lib/email/admin";
 import type { PlanKey } from "@/lib/membership/plans";
 import { getCatalog } from "@/lib/membership/plans.server";
+import { currentAgreement } from "@/lib/agreements/service";
 
 const MAX_RESUME_BYTES = 8 * 1024 * 1024; // 8MB
 const ALLOWED_RESUME_TYPES: Record<string, string> = {
@@ -84,6 +85,20 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  // With an agreement published, it must be accepted, and it must be the version they were shown.
+  const agreement = await currentAgreement();
+  if (agreement) {
+    if (str("agreementAccepted") !== "true") {
+      return NextResponse.json({ error: `Please read and agree to the ${agreement.title}.` }, { status: 400 });
+    }
+    if (str("agreementId") !== agreement.id) {
+      return NextResponse.json(
+        { error: `The ${agreement.title} was just updated. Please reload the page and read the new version.` },
+        { status: 409 },
+      );
+    }
+  }
+
   let resumeData: { key: string; name: string; type: string } | null = null;
   if (resume instanceof File && resume.size > 0) {
     const ext = ALLOWED_RESUME_TYPES[resume.type];
@@ -100,20 +115,37 @@ export async function POST(req: NextRequest) {
 
   const referredByAffiliateId = await resolveReferrerId(req, referralSlug, email, { forTeam: true });
 
-  const signup = await prisma.salesRepSignup.create({
-    data: {
-      firstName,
-      lastName,
-      email,
-      phone,
-      plan,
-      annualGrossSales,
-      salesType: salesType || undefined,
-      resumeStorageKey: resumeData?.key,
-      resumeFileName: resumeData?.name,
-      resumeFileType: resumeData?.type,
-      referredByAffiliateId,
-    },
+  // The signup and its acceptance are saved together: neither exists without the other.
+  const signup = await prisma.$transaction(async (tx) => {
+    const created = await tx.salesRepSignup.create({
+      data: {
+        firstName,
+        lastName,
+        email,
+        phone,
+        plan,
+        annualGrossSales,
+        salesType: salesType || undefined,
+        resumeStorageKey: resumeData?.key,
+        resumeFileName: resumeData?.name,
+        resumeFileType: resumeData?.type,
+        referredByAffiliateId,
+      },
+    });
+    if (agreement) {
+      await tx.agreementAcceptance.create({
+        data: {
+          agreementId: agreement.id,
+          salesRepSignupId: created.id,
+          email: email.toLowerCase(),
+          fullName: `${firstName} ${lastName}`,
+          ipAddress: ip.slice(0, 100),
+          userAgent: req.headers.get("user-agent")?.slice(0, 500),
+          source: "signup",
+        },
+      });
+    }
+    return created;
   });
 
   // Tell the admins an application is waiting. Never fails the signup if the email does.
