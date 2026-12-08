@@ -76,6 +76,8 @@ model Affiliate {
   parentAffiliate       Affiliate?        @relation("AffiliateTeam", fields: [parentAffiliateId], references: [id])
   subAffiliates         Affiliate[]       @relation("AffiliateTeam")
   parentOverrideRate    Float?
+  /// Unilevel plan only: a seller rate set for this affiliate, used instead of the seller tiers. Blank follows the tiers.
+  fixedSellerRate       Float?
 
   // Whether this affiliate may recruit a team (invite link, QR, new sub-affiliates). Admin-controlled.
   // Turning it off stops NEW recruiting only; their existing team and earnings are untouched.
