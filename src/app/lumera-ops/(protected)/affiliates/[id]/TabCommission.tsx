@@ -17,6 +17,7 @@ export function TabCommission({
   const [isEditing, setIsEditing] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     commissionRate: affiliate.commissionRate,
+    fixedSellerRate: affiliate.fixedSellerRate ?? "",
     parentOverrideRate: affiliate.parentOverrideRate !== null ? affiliate.parentOverrideRate : "",
     cookieDurationDays: affiliate.cookieDurationDays,
   });
@@ -51,10 +52,17 @@ export function TabCommission({
     setErrorMsg("");
     setFormData({
       commissionRate: affiliate.commissionRate,
+      fixedSellerRate: affiliate.fixedSellerRate ?? "",
       parentOverrideRate: affiliate.parentOverrideRate !== null ? affiliate.parentOverrideRate : "",
       cookieDurationDays: affiliate.cookieDurationDays,
     });
   };
+
+  const sellerRate = !unilevelEnabled
+    ? `${affiliate.commissionRate}%`
+    : affiliate.fixedSellerRate === null
+      ? "Seller tiers"
+      : `${affiliate.fixedSellerRate}% fixed`;
 
   // Calculate Average Order Value
   const totalOrderSubtotal = affiliate.conversions?.reduce((acc: number, conv: Record<string, any>) => acc + conv.orderSubtotal, 0) || 0;
@@ -135,7 +143,7 @@ export function TabCommission({
 
             <div className="flex justify-between items-center pt-2 border-t border-line text-sm">
               <span className="text-ink/60">Commission Rate</span>
-              <span className="font-bold text-ink">{affiliate.commissionRate}%</span>
+              <span className="font-bold text-ink">{sellerRate}</span>
             </div>
             <div className="flex justify-between items-center pb-2 text-sm">
               <span className="text-ink/60">Average Order Value</span>
@@ -165,25 +173,36 @@ export function TabCommission({
           <div className="p-5 space-y-6 text-sm flex-1">
             {unilevelEnabled && (
               <div className="p-3 bg-orange-50 border border-orange-200 text-orange-800 text-xs rounded-xl">
-                The unilevel plan is on, so the Standard Rate and Custom Rate below are not used.
-                Seller tiers and the 5-level overrides in Settings set what is paid.
+                The unilevel plan is on. This affiliate follows the seller tiers in Settings unless you set a Standard Rate
+                for them here. The 5-level overrides come from Settings, and the Custom Rate is not used.
               </div>
             )}
             <div className="flex justify-between items-center pb-4 border-b border-line/50">
               <div>
-                <span className="text-ink/60">Standard Rate</span>
-                <p className="text-xs text-ink/40 mt-0.5 max-w-xs">
+                <span className="font-medium text-ink">Standard Rate</span>
+                <p className="text-xs text-ink/70 mt-0.5 max-w-xs">
                   What this affiliate earns on their own sales (% of the order subtotal).
+                  {unilevelEnabled && " Leave blank to follow the seller tiers. Applies to new orders only."}
                 </p>
               </div>
               <div className="flex items-center gap-4">
                 {isEditing === "standard" ? (
                   <div className="flex items-center gap-2">
-                    <input 
-                      type="number" 
+                    <input
+                      type="number"
+                      aria-label="Standard Rate"
+                      min={0}
+                      max={100}
+                      placeholder={unilevelEnabled ? "Tiers" : undefined}
                       className="border border-line rounded px-2 py-1 w-20 bg-page-bg text-right"
-                      value={formData.commissionRate}
-                      onChange={e => setFormData({ ...formData, commissionRate: Number(e.target.value) })}
+                      value={unilevelEnabled ? formData.fixedSellerRate : formData.commissionRate}
+                      onChange={e =>
+                        setFormData(
+                          unilevelEnabled
+                            ? { ...formData, fixedSellerRate: e.target.value }
+                            : { ...formData, commissionRate: Number(e.target.value) },
+                        )
+                      }
                     />
                     <span>%</span>
                     <button onClick={handleSave} disabled={isSaving} className="text-primary hover:text-primary-dark ml-2 font-medium">Save</button>
@@ -191,8 +210,8 @@ export function TabCommission({
                   </div>
                 ) : (
                   <>
-                    <span className="font-medium text-ink">{affiliate.commissionRate}%</span>
-                    <button onClick={() => setIsEditing("standard")} disabled={unilevelEnabled} className="flex items-center gap-1.5 px-3 py-1.5 border border-line rounded-lg hover:bg-page-bg transition disabled:opacity-40 disabled:cursor-not-allowed">
+                    <span className="font-medium text-ink whitespace-nowrap">{sellerRate}</span>
+                    <button onClick={() => setIsEditing("standard")} className="flex items-center gap-1.5 px-3 py-1.5 border border-line rounded-lg hover:bg-page-bg transition">
                       <Edit2 className="w-3.5 h-3.5" /> Edit
                     </button>
                   </>
@@ -202,8 +221,8 @@ export function TabCommission({
 
             <div className="flex justify-between items-center pb-4 border-b border-line/50">
               <div>
-                <span className="text-ink/60">Custom Rate</span>
-                <p className="text-xs text-ink/40 mt-0.5 max-w-xs">
+                <span className="font-medium text-ink">Custom Rate</span>
+                <p className="text-xs text-ink/70 mt-0.5 max-w-xs">
                   Team override: what this affiliate earns when someone they recruited makes a
                   sale. Blank uses the program default.
                 </p>
@@ -235,8 +254,8 @@ export function TabCommission({
 
             <div className="flex justify-between items-center pb-4 border-b border-line/50">
               <div>
-                <span className="text-ink/60">Cookie Duration</span>
-                <p className="text-xs text-ink/40 mt-0.5 max-w-xs">
+                <span className="font-medium text-ink">Cookie Duration</span>
+                <p className="text-xs text-ink/70 mt-0.5 max-w-xs">
                   How long a referral link click credits this affiliate for a purchase.
                 </p>
               </div>

@@ -74,6 +74,16 @@ export async function PATCH(
     updateData.commissionRate = Math.round(rate * 100) / 100;
   }
   
+  // Blank clears it, so the affiliate goes back to following the seller tiers.
+  if ("fixedSellerRate" in b) {
+    const blank = b.fixedSellerRate === null || b.fixedSellerRate === "";
+    const rate = Number(b.fixedSellerRate);
+    if (!blank && (!Number.isFinite(rate) || rate < 0 || rate > 100)) {
+      return NextResponse.json({ error: "Commission rate must be between 0 and 100" }, { status: 400 });
+    }
+    updateData.fixedSellerRate = blank ? null : Math.round(rate * 100) / 100;
+  }
+
   if ("cookieDurationDays" in b) {
     const days = Number(b.cookieDurationDays);
     if (!Number.isInteger(days) || days < 0) {

@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { round2 } from "@/lib/metrics";
 import type { AffiliateSettings, Affiliate } from "@/generated/prisma/client";
 import { activeRecruitsNow, activityRulesFromSettings, isCurrentlyActive, type ActivityRules } from "@/lib/affiliates/activity";
 import {
@@ -147,10 +148,14 @@ export async function computeUnilevel(params: {
     nextId = upline.parentAffiliateId;
   }
 
-  const result = calculateCommission(
+  const tiered = calculateCommission(
     { monthlySales, transactionAmount: eligibleSubtotal, uplines: chain },
     plan,
   );
+  // A rate set for this seller replaces their tier rate. Upline overrides are unaffected.
+  const fixed = seller.fixedSellerRate;
+  const result =
+    fixed === null ? tiered : { ...tiered, sellerRate: fixed, sellerCommission: round2((eligibleSubtotal * fixed) / 100) };
 
   const payouts = result.overrides
     .filter((o) => o.status === "paid" && o.slot !== null && o.amount > 0)

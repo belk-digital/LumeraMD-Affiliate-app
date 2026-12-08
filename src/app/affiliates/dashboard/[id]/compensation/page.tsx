@@ -105,7 +105,11 @@ export default async function CompensationPage({
           <>
             <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
               <Stat label={`Your sales, ${c.monthLabel}`} value={usd(c.sales)} />
-              <Stat label="Your commission rate" value={pct(c.tier.rate)} hint={c.tier.name} />
+              <Stat
+                label="Your commission rate"
+                value={pct(c.fixedRate ?? c.tier.rate)}
+                hint={c.fixedRate === null ? c.tier.name : "Set for your account"}
+              />
               <Stat
                 label="Override earnings this month"
                 value={usd(c.overrideEarnedThisMonth)}
@@ -122,9 +126,11 @@ export default async function CompensationPage({
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <div>
                   <span className="font-heading text-xl font-semibold text-ink">{c.tier.name}</span>
-                  <span className="ml-2 text-sm text-ink/55">earning {pct(c.tier.rate)}</span>
+                  <span className="ml-2 text-sm text-ink/55">earning {pct(c.fixedRate ?? c.tier.rate)}</span>
                 </div>
-                {c.nextTier ? (
+                {c.fixedRate !== null ? (
+                  <span className="text-sm text-ink/70">Your rate is set for your account and doesn&apos;t change with tiers</span>
+                ) : c.nextTier ? (
                   <span className="text-sm text-ink/70">
                     <strong className="text-ink">{usd(c.toNextTier)}</strong> more this month reaches{" "}
                     {c.nextTier.name} ({pct(c.nextTier.rate)})
@@ -161,7 +167,9 @@ export default async function CompensationPage({
                 })}
               </ul>
               <p className="mt-3 text-xs text-ink/45">
-                Your rate follows your sales so far this month, and starts over each month.
+                {c.fixedRate === null
+                  ? "Your rate follows your sales so far this month, and starts over each month."
+                  : `You earn ${pct(c.fixedRate)} on your own sales. The tiers above don't apply to you.`}
               </p>
             </Card>
 

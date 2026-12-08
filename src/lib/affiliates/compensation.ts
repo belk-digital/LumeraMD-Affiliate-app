@@ -129,6 +129,7 @@ export async function getCompensationOverview(affiliateId: string, now = new Dat
   return {
     enabled: settings.unilevelEnabled,
     flatRate: affiliate.commissionRate,
+    fixedRate: affiliate.fixedSellerRate,
     monthLabel: now.toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" }),
     sales: round2(sales),
     tiers: plan.sellerTiers,

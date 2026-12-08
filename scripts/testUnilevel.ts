@@ -88,6 +88,27 @@ async function main() {
     assert.equal(conv.commissionAmount, 200);
     assert.equal(conv.commissionRate, 20);
     assert.equal(conv.parentAffiliateId, null); // legacy parent columns unused in unilevel mode
+
+    // A rate set for one seller replaces their tier rate; the uplines are paid the same.
+    const overridesOf = async (id: string) =>
+      (await prisma.conversionOverride.findMany({ where: { conversionId: id }, orderBy: { level: "asc" } })).map(
+        (o) => `${o.affiliateId}:${o.amount}`,
+      );
+    await prisma.affiliate.update({ where: { id: ashley.id }, data: { fixedSellerRate: 25 } });
+    const special = await attributeOrder({
+      order: { id: `${TAG}-fixed`, name: "#E2EF", subtotalPrice: 1000, totalDiscounts: 0, discountCodes: [], customerEmail: "buyer2@example.test" },
+      cookieAffiliateId: ashley.id,
+      cookieClickId: null,
+    });
+    assert.ok(special);
+    assert.equal(special.commissionRate, 25);
+    assert.equal(special.commissionAmount, 250);
+    assert.deepEqual(await overridesOf(special.id), await overridesOf(conv.id));
+    await prisma.conversionOverride.deleteMany({ where: { conversionId: special.id } });
+    await prisma.affiliateConversion.delete({ where: { id: special.id } });
+    await updateStatsForConversion(conv); // balances without the extra order
+    await prisma.affiliate.update({ where: { id: ashley.id }, data: { fixedSellerRate: null } });
+    ok("a rate set for one seller is paid instead of their tier, and overrides don't change");
     ok("seller earns 20% = $200");
 
     const rows = await prisma.conversionOverride.findMany({ where: { conversionId: conv.id }, orderBy: { slot: "asc" } });
