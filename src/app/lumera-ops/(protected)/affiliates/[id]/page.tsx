@@ -61,6 +61,12 @@ export default async function AdminAffiliateDetailPage({
         complimentary: membershipRow.complimentary,
         note: membershipRow.complimentaryNote,
         paidThrough: membershipRow.currentPeriodEnd?.toISOString() ?? null,
+        // A rep who has paid monthly can be moved to yearly billing.
+        canSwitchToYearly:
+          membershipRow.plan === "agent" &&
+          !membershipRow.complimentary &&
+          membershipRow.status !== "cancelled" &&
+          membershipRow.billingInterval === "month",
         billing: membershipRow.authnetSubscriptionId
           ? `${billingIntervalFor(membershipRow, planInfo) === "year" ? "Yearly" : "Monthly"} by card`
           : "Manual",

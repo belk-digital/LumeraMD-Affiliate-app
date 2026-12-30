@@ -231,6 +231,32 @@ export async function notifyMembershipComplimentary(
   );
 }
 
+/** Sent when a rep who paid monthly is moved to yearly billing. `nextCharge` is when the first yearly charge happens, if one is scheduled. */
+export async function notifyBillingSwitchedToYearly(
+  customer: CustomerSignup,
+  opts: { amount: number; nextCharge: Date | null },
+) {
+  const plans = (await getCatalog()).plans;
+  const name = plans[customer.plan as PlanKey]?.name ?? customer.plan;
+  const paidThrough = customer.currentPeriodEnd ? ` You're paid up through ${fmtDate(customer.currentPeriodEnd)}.` : "";
+  await sendEmail(
+    customer.email,
+    "Your LumeraMD membership is now billed once a year",
+    buildNotificationEmail({
+      variant: "membership-active",
+      headline: "Now Billed Once A Year",
+      message: `Good news, ${customer.firstName}: your ${name} membership is now billed once a year instead of every month.${paidThrough} ${
+        opts.nextCharge
+          ? `Your card will next be charged $${opts.amount} on ${fmtDate(opts.nextCharge)}, and then once a year after that.`
+          : `Your next payment of $${opts.amount} covers a full year.`
+      } Nothing else changes.`,
+      ctaLabel: "View Your Account",
+      ctaUrl: `${APP_BASE_URL}/account/login`,
+      logoWhiteUrl: LOGO_WHITE_URL,
+    }),
+  );
+}
+
 /** Sent when an admin pauses a membership. */
 export async function notifyMembershipPaused(customer: CustomerSignup, opts: { cardStopped: boolean }) {
   const plans = (await getCatalog()).plans;
