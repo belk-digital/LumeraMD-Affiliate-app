@@ -4,7 +4,7 @@ import { requireAdminOrResponse } from "@/lib/admin/requireAdmin";
 import { defaultOverrideEligible, parsePlanInput, parsePlanKey } from "@/lib/membership/planInput";
 
 // Customize one membership package. New signups and new payments use the saved values; members who already
-// pay keep the monthly price they signed up at.
+// pay keep the price and billing interval they signed up at.
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ key: string }> }) {
   const { session, error } = await requireAdminOrResponse();
   if (error) return error;
@@ -13,7 +13,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ key:
   if (!key) return NextResponse.json({ error: "Unknown plan." }, { status: 404 });
 
   const body = await req.json().catch(() => ({}));
-  const parsed = parsePlanInput(body && typeof body === "object" ? (body as Record<string, unknown>) : {});
+  const parsed = parsePlanInput(body && typeof body === "object" ? (body as Record<string, unknown>) : {}, key);
   if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
 
   const data = { ...parsed.value, overrideEligible: defaultOverrideEligible(key), updatedBy: session.email };

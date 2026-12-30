@@ -208,7 +208,7 @@ function AddPersonModal({ kind, onClose }: { kind: Kind; onClose: () => void }) 
               </div>
             ) : (
               <div className="rounded-lg bg-page-bg px-3.5 py-2.5 text-sm text-ink/70">
-                Plan: <b className="text-ink">{catalog.agent.name}</b> - ${catalog.agent.monthlyPrice}/month, with override commissions.
+                Plan: <b className="text-ink">{catalog.agent.name}</b> - ${catalog.agent.monthlyPrice} {catalog.agent.interval === "year" ? "a year" : "a month"}, with override commissions.
               </div>
             )}
 
@@ -232,7 +232,7 @@ function AddPersonModal({ kind, onClose }: { kind: Kind; onClose: () => void }) 
               <div className="space-y-2">
                 {(
                   [
-                    ["recurring", "Recurring payment", `They get a payment link by email and are charged $${plan.monthlyPrice} a month once they add a card.`],
+                    ["recurring", "Recurring payment", `They get a payment link by email and are charged $${plan.monthlyPrice} a ${plan.interval} once they add a card.`],
                     ["free", "Free (complimentary)", "Active right away. Never charged, and pays no commission."],
                   ] as const
                 ).map(([value, title, help]) => (

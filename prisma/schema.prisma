@@ -293,6 +293,8 @@ model MembershipPlanConfig {
   testKitPrice       Float?
   overrideEligible   Boolean
   benefits           String[]
+  /// month | year: how often the price is charged. Only the agent plan can be yearly.
+  billingInterval    String   @default("month")
   updatedAt          DateTime @updatedAt
   updatedBy          String?
 
@@ -366,6 +368,8 @@ model CustomerSignup {
 
   // The monthly price fixed when they first paid, so changing a plan price on the admin Plans page only affects new signups.
   lockedMonthlyPrice       Float?
+  // month | year, fixed with the price when they first pay (empty until then). The price above is per this interval.
+  billingInterval          String?
 
   payments              MembershipPayment[]
   loginTokens           CustomerLoginToken[]

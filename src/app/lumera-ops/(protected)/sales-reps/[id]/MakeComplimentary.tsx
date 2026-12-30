@@ -65,7 +65,7 @@ export default function MakeComplimentary({ membershipId, billedByCard }: { memb
           <p className="text-sm text-ink/70">
             Their Premium membership becomes free: active with no end date, never charged, and no commission is paid on
             it.
-            {billedByCard && " Their monthly card charge is stopped."}
+            {billedByCard && " Their card charge is stopped."}
           </p>
           <div>
             <label className="mb-1.5 block text-xs font-semibold text-ink/70">Note: who is this and why is it free?</label>

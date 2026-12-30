@@ -9,7 +9,7 @@ import crypto from "node:crypto";
 import {
   cancelSubscription,
   createHostedPaymentToken,
-  createMonthlySubscription,
+  createRecurringSubscription,
   createProfileFromTransaction,
   customerIdFromTag,
   customerTag,
@@ -75,10 +75,11 @@ async function main() {
 
   const startDate = new Date();
   startDate.setUTCMonth(startDate.getUTCMonth() + 1);
-  const subscriptionId = await createMonthlySubscription({
+  const subscriptionId = await createRecurringSubscription({
     customerId,
     name: "Basic membership",
     amount,
+    intervalMonths: 1,
     startDate,
     ...profile,
   });
@@ -86,6 +87,21 @@ async function main() {
 
   await cancelSubscription(subscriptionId);
   ok("subscription cancelled");
+
+  // The yearly sales agent plan: charged once every 12 months from the day the paid year ends.
+  const yearStart = new Date();
+  yearStart.setUTCFullYear(yearStart.getUTCFullYear() + 1);
+  const yearlyId = await createRecurringSubscription({
+    customerId,
+    name: "Premium membership (yearly)",
+    amount,
+    intervalMonths: 12,
+    startDate: yearStart,
+    ...profile,
+  });
+  ok(`yearly subscription created (${yearlyId})`);
+  await cancelSubscription(yearlyId);
+  ok("yearly subscription cancelled");
 
   // Webhook signature check, with both ways the key might be applied.
   const body = JSON.stringify({ eventType: "net.authorize.payment.authcapture.created", payload: { id: transId } });

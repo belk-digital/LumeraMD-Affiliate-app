@@ -1,11 +1,11 @@
 import { prisma } from "@/lib/prisma";
 import type { CustomerSignup } from "@/generated/prisma/client";
-import { monthlyPriceFor, type PlanKey } from "@/lib/membership/plans";
+import { billingIntervalFor, monthlyPriceFor, type PlanKey } from "@/lib/membership/plans";
 import { getCatalog } from "@/lib/membership/plans.server";
 import { recordMembershipPayment, type LifecycleOptions } from "@/lib/membership/lifecycle";
 import {
   cancelSubscription,
-  createMonthlySubscription,
+  createRecurringSubscription,
   createProfileFromTransaction,
   customerIdFromTag,
   getTransactionDetails,
@@ -25,8 +25,8 @@ export type AuthnetPaymentOutcome =
  * Turns a paid Authorize.net transaction into a membership payment. Called from the webhook for
  * every charge on the merchant account, so anything that is not a member's payment is ignored.
  *
- * - First payment (hosted page): records it, then saves the card and starts a monthly subscription.
- * - Renewal (the subscription's own charge): records it.
+ * - First payment (hosted page): records it, then saves the card and starts a renewing subscription.
+ * - Renewal (the subscription's own charge, monthly or yearly): records it.
  *
  * Safe to run twice for the same transaction (Authorize.net retries webhooks that fail). Throws if
  * the payment was recorded but renewals could not be set up, so the webhook fails and is retried.
@@ -66,7 +66,7 @@ export async function handleAuthnetPayment(
       amount: details.amount,
       source: AUTHNET_SOURCE,
       externalId: transId,
-      note: details.subscriptionId ? "Monthly subscription charge" : "Paid on the payment page",
+      note: details.subscriptionId ? "Subscription renewal" : "Paid on the payment page",
     },
     opts,
   );
@@ -94,7 +94,7 @@ export async function handleAuthnetPayment(
   return { outcome: "recorded", customerId: customer.id, duplicate: result.duplicate, subscriptionId };
 }
 
-/** Saves the card used in this payment and starts a monthly subscription from the day this one runs out. */
+/** Saves the card used in this payment and starts a subscription (monthly or yearly) from the day this period runs out. */
 async function setUpRenewals(
   customer: CustomerSignup,
   transId: string,
@@ -118,10 +118,12 @@ async function setUpRenewals(
     });
   }
 
-  const subscriptionId = await createMonthlySubscription({
+  const yearly = billingIntervalFor(customer, plan) === "year";
+  const subscriptionId = await createRecurringSubscription({
     customerId: customer.id,
-    name: `${plan.name} membership`,
+    name: `${plan.name} membership${yearly ? " (yearly)" : ""}`,
     amount: monthlyPriceFor(customer, plan),
+    intervalMonths: yearly ? 12 : 1,
     startDate: firstRenewal,
     ...profile,
   });

@@ -92,7 +92,7 @@ export default async function SalesRepsPage({
       phone: r.phone,
       annualGrossSales: r.annualGrossSales,
       salesType: r.salesType,
-      plan: r.plan ? (plan ? `${planLabel(r.plan, catalog.plans)} · ${usd(plan.monthlyPrice)}/mo` : r.plan) : null,
+      plan: r.plan ? (plan ? `${planLabel(r.plan, catalog.plans)} · ${usd(plan.monthlyPrice)}/${plan.interval === "year" ? "year" : "mo"}` : r.plan) : null,
       hasResume: !!r.resumeStorageKey,
       resumeFileName: r.resumeFileName,
       w9: w9 ? { id: w9.id, fileName: w9.fileName } : null,

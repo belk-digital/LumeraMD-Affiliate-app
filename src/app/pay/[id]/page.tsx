@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import SignupLayout from "@/components/SignupLayout";
 import { prisma } from "@/lib/prisma";
-import { monthlyPriceFor, type PlanKey } from "@/lib/membership/plans";
+import { billingIntervalFor, monthlyPriceFor, pricePer, renewsWord, type PlanKey } from "@/lib/membership/plans";
 import { getCatalog } from "@/lib/membership/plans.server";
 import { authnetConfigured, createHostedPaymentToken, hostedPageUrl } from "@/lib/authnet/client";
 import PayRedirect from "./PayRedirect";
@@ -33,6 +33,7 @@ export default async function PayPage({
 
   const plan = (await getCatalog()).plans[customer.plan as PlanKey];
   const price = plan ? monthlyPriceFor(customer, plan) : 0;
+  const interval = billingIntervalFor(customer, plan);
 
   let token: string | null = null;
   let problem: string | null = null;
@@ -62,13 +63,13 @@ export default async function PayPage({
     <SignupLayout
       headline="Start your"
       accent="membership"
-      blurb="Pay securely by card. Your membership starts the moment the payment goes through, and renews monthly."
+      blurb={`Pay securely by card. Your membership starts the moment the payment goes through, and renews ${renewsWord(interval)}.`}
       points={[
         { icon: "card", title: "Secure payment", body: "Card details are entered on Authorize.net's secure page, never on ours." },
         { icon: "cart", title: "Save on every order", body: "Your member discount switches on as soon as you're active." },
       ]}
       title="Complete your payment"
-      subtitle={plan ? `${plan.name} membership, $${price} per month.` : "Membership payment"}
+      subtitle={plan ? `${plan.name} membership, ${pricePer(price, interval)}.` : "Membership payment"}
     >
       {problem || !token || !plan ? (
         <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{problem}</p>

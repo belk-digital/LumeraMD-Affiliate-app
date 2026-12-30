@@ -4,12 +4,16 @@
 
 export type PlanKey = "agent" | "customer_basic" | "customer_plus" | "customer_premium";
 export type CustomerPlanKey = Exclude<PlanKey, "agent">;
+/** How often a membership price is charged. */
+export type BillingInterval = "month" | "year";
 
 export interface MembershipPlan {
   key: PlanKey;
   name: string;
   audience: "agent" | "customer";
-  monthlyPrice: number; // USD
+  /** USD, charged once per `interval` (the field keeps its old name: most plans are monthly). */
+  monthlyPrice: number;
+  interval: BillingInterval;
   /** Regular price, shown struck through next to a discounted monthlyPrice. */
   listPrice?: number;
   /** % off web pricing (customers). */
@@ -27,11 +31,12 @@ export const DEFAULT_TEST_KIT_PRICE = 699;
 export const DEFAULT_PLANS: Record<PlanKey, MembershipPlan> = {
   agent: {
     key: "agent",
-    // The agent plan is the customer Premium plan at a discounted $79 (list $179), plus overrides.
+    // The agent plan is the customer Premium plan for $79 a year, plus overrides. No struck-through
+    // list price: Premium lists at $179 a month, which isn't comparable to a yearly fee.
     name: "Premium",
     audience: "agent",
     monthlyPrice: 79,
-    listPrice: 179,
+    interval: "year",
     webDiscountPercent: 15,
     benefits: [
       "15% off web pricing",
@@ -52,6 +57,7 @@ export const DEFAULT_PLANS: Record<PlanKey, MembershipPlan> = {
     name: "Basic",
     audience: "customer",
     monthlyPrice: 49,
+    interval: "month",
     webDiscountPercent: 5,
     benefits: ["5% off web pricing", "Discounts on peptides and supplements"],
     consultations: 0,
@@ -62,6 +68,7 @@ export const DEFAULT_PLANS: Record<PlanKey, MembershipPlan> = {
     name: "Plus",
     audience: "customer",
     monthlyPrice: 79,
+    interval: "month",
     webDiscountPercent: 10,
     benefits: [
       "10% off web pricing",
@@ -80,6 +87,7 @@ export const DEFAULT_PLANS: Record<PlanKey, MembershipPlan> = {
     name: "Premium",
     audience: "customer",
     monthlyPrice: 179,
+    interval: "month",
     webDiscountPercent: 15,
     benefits: [
       "15% off web pricing",
@@ -112,6 +120,7 @@ export interface PlanOverride {
   key: string;
   name: string;
   monthlyPrice: number;
+  billingInterval: string;
   listPrice: number | null;
   webDiscountPercent: number;
   consultations: number;
@@ -138,6 +147,8 @@ export function buildCatalog(overrides: PlanOverride[], testKitPrice?: number | 
           ...base,
           name: o.name,
           monthlyPrice: o.monthlyPrice,
+          // Only the agent plan can be yearly; the customer plans and their pages are monthly throughout.
+          interval: key === "agent" && o.billingInterval === "year" ? "year" : "month",
           listPrice: o.listPrice ?? undefined,
           webDiscountPercent: o.webDiscountPercent,
           consultations: o.consultations,
@@ -154,10 +165,29 @@ export function buildCatalog(overrides: PlanOverride[], testKitPrice?: number | 
   };
 }
 
-/** What a member pays each month: the price fixed when they first paid, else the plan's current price. */
+/** What a member pays each period: the price fixed when they first paid, else the plan's current price. */
 export function monthlyPriceFor(c: { lockedMonthlyPrice: number | null }, plan: { monthlyPrice: number }): number {
   return c.lockedMonthlyPrice ?? plan.monthlyPrice;
 }
+
+/** How often this member is charged: fixed when they first paid, else the plan's current interval. */
+export function billingIntervalFor(
+  c: { billingInterval: string | null },
+  plan: { interval: BillingInterval } | undefined,
+): BillingInterval {
+  if (c.billingInterval === "year") return "year";
+  if (c.billingInterval === "month") return "month";
+  return plan?.interval ?? "month";
+}
+
+/** "$79 per year" / "$79 per month". */
+export const pricePer = (price: number, interval: BillingInterval) => `$${price} per ${interval}`;
+
+/** "$79 / year" / "$79 / month", for places that format the amount themselves. */
+export const perSlash = (interval: BillingInterval) => (interval === "year" ? "/ year" : "/ month");
+
+/** "yearly" / "monthly". */
+export const renewsWord = (interval: BillingInterval) => (interval === "year" ? "yearly" : "monthly");
 
 /** What this plan's members pay for a test kit. */
 export function testKitPriceFor(catalog: PlanCatalog, plan: PlanKey | null): number {

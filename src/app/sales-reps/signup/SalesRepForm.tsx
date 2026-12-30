@@ -235,7 +235,7 @@ export default function SalesRepForm({
                       )}
                       <span className="font-heading text-3xl font-bold text-ink">
                         ${p.monthlyPrice}
-                        <span className="text-base font-normal text-ink/60">/mo</span>
+                        <span className="text-base font-normal text-ink/60">{p.interval === "year" ? "/year" : "/mo"}</span>
                       </span>
                     </div>
                   </div>

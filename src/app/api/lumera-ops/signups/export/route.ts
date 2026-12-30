@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdminOrResponse } from "@/lib/admin/requireAdmin";
 import { customerWhere, parseSignupQuery, planLabel, repWhere } from "@/lib/admin/signupFilters";
-import { monthlyPriceFor, type PlanKey } from "@/lib/membership/plans";
+import { billingIntervalFor, monthlyPriceFor, type PlanKey } from "@/lib/membership/plans";
 import { getCatalog } from "@/lib/membership/plans.server";
 
 const MAX_ROWS = 5000;
@@ -43,13 +43,14 @@ export async function GET(req: NextRequest) {
       take: MAX_ROWS,
     });
     body = csv([
-      ["Name", "Email", "Phone", "Plan", "Monthly price", "Status", "Complimentary", "Active through", "Test kit", "Referred by", "Member discount code", "Signed up"],
+      ["Name", "Email", "Phone", "Plan", "Price", "Billed", "Status", "Complimentary", "Active through", "Test kit", "Referred by", "Member discount code", "Signed up"],
       ...rows.map((c) => [
         `${c.firstName} ${c.lastName}`.trim(),
         c.email,
         c.phone,
         planLabel(c.plan, plans),
         plans[c.plan as PlanKey] ? monthlyPriceFor(c, plans[c.plan as PlanKey]) : "",
+        billingIntervalFor(c, plans[c.plan as PlanKey]) === "year" ? "yearly" : "monthly",
         c.status,
         c.complimentary ? "yes" : "no",
         c.currentPeriodEnd,
