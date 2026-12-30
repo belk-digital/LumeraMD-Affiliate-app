@@ -15,6 +15,8 @@ export interface MembershipSummary {
   /** ISO date the paid period runs to, null for complimentary or never paid. */
   paidThrough: string | null;
   billing: string;
+  /** A sales rep billed monthly, who can be moved to yearly. */
+  canSwitchToYearly: boolean;
   /** Where the member can pay, when online payment is set up and they owe a payment. */
   payLink: string | null;
 }
@@ -22,7 +24,7 @@ export interface MembershipSummary {
 const fmt = (iso: string) =>
   new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
-type Mode = null | "pause" | "complimentary";
+type Mode = null | "pause" | "complimentary" | "yearly";
 
 /** An affiliate's own membership: switch it off (pause), back on (activate) or make it free. The member is emailed each time. */
 export default function MembershipCard({ membership }: { membership: MembershipSummary | null }) {
@@ -35,7 +37,7 @@ export default function MembershipCard({ membership }: { membership: MembershipS
   const [warnings, setWarnings] = useState<string[]>([]);
   const [done, setDone] = useState<string | null>(null);
 
-  async function run(action: "pause" | "activate" | "complimentary" | "payment-link") {
+  async function run(action: "pause" | "activate" | "complimentary" | "payment-link" | "yearly") {
     if (!membership) return;
     setBusy(true);
     setError(null);
@@ -60,7 +62,9 @@ export default function MembershipCard({ membership }: { membership: MembershipS
             ? "Membership is active again. They have been emailed."
             : action === "payment-link"
               ? "Payment link emailed to the member."
-              : "Membership is now complimentary. They have been emailed.",
+              : action === "yearly"
+                ? "Now billed once a year. They have been emailed."
+                : "Membership is now complimentary. They have been emailed.",
       );
       setMode(null);
       setNote("");
@@ -169,6 +173,16 @@ export default function MembershipCard({ membership }: { membership: MembershipS
                 Pause membership
               </button>
             )}
+            {membership.canSwitchToYearly && (
+              <button
+                type="button"
+                onClick={() => setMode("yearly")}
+                disabled={busy}
+                className="rounded-xl border border-line px-4 py-2.5 text-sm font-medium text-ink/80 transition hover:bg-page-bg disabled:opacity-50"
+              >
+                Switch to yearly billing
+              </button>
+            )}
             {canComp && (
               <button
                 type="button"
@@ -179,6 +193,34 @@ export default function MembershipCard({ membership }: { membership: MembershipS
                 Make complimentary (free)
               </button>
             )}
+          </div>
+        )}
+
+        {mode === "yearly" && (
+          <div className="space-y-3 rounded-xl border border-line p-4">
+            <p className="text-sm text-ink/70">
+              Nothing is charged or refunded now, and they keep the time they have already paid for
+              {membership.paidThrough ? ` (until ${fmt(membership.paidThrough)})` : ""}. After that their card is charged once a year
+              instead of every month. They will be emailed.
+            </p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setMode(null)}
+                disabled={busy}
+                className="flex-1 rounded-xl border border-line py-2 text-sm font-medium text-ink/70 transition hover:bg-page-bg disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => run("yearly")}
+                disabled={busy}
+                className="flex-1 rounded-xl bg-primary py-2 text-sm font-semibold text-white transition hover:bg-primary-dark disabled:opacity-50"
+              >
+                {busy ? "Switching..." : "Switch to yearly"}
+              </button>
+            </div>
           </div>
         )}
 

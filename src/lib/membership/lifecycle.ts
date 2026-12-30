@@ -1,14 +1,15 @@
 import crypto from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import type { CustomerSignup, MembershipPayment } from "@/generated/prisma/client";
-import { billingIntervalFor, type BillingInterval, type PlanKey } from "@/lib/membership/plans";
+import { billingIntervalFor, monthlyPriceFor, type BillingInterval, type PlanKey } from "@/lib/membership/plans";
 import { getCatalog } from "@/lib/membership/plans.server";
 import { createDiscountCode, deleteDiscountCodeByString } from "@/lib/shopify/client";
 import { attributeOrder } from "@/lib/affiliates/commission";
 import { awardMembershipPoints } from "@/lib/wallet/service";
-import { cancelSubscription } from "@/lib/authnet/client";
+import { cancelSubscription, createRecurringSubscription } from "@/lib/authnet/client";
 import { emitPortalEvent } from "@/lib/portal/events";
 import {
+  notifyBillingSwitchedToYearly,
   notifyMembershipActive,
   notifyMembershipCancelled,
   notifyMembershipComplimentary,
@@ -377,6 +378,94 @@ export async function grantComplimentary(
   if (firstActivation) await welcomeCustomer(discount.customer);
   await emitPortalEvent("membership.complimentary_granted", customer.id);
   return { customer: discount.customer, warnings };
+}
+
+/**
+ * Moves a sales rep who is billed monthly to yearly billing, without charging or refunding anything:
+ * they keep the period they have already paid for, and from the day it ends the card is charged once a
+ * year instead of every month. The yearly subscription is created first and the monthly one cancelled
+ * second, and if the second step fails the first is undone, so a card is never charged by both and never
+ * left with neither. Without a card on file only the setting changes, and their next payment starts a year.
+ */
+export async function switchToYearlyBilling(customerId: string) {
+  const customer = await getCustomer(customerId);
+  if (customer.plan !== "agent") throw new MembershipError("Only the sales rep membership can be billed yearly.", 400);
+  if (customer.status === "cancelled") throw new MembershipError("A cancelled membership has no billing to change.", 409);
+  if (customer.complimentary) throw new MembershipError("This membership is free, so nothing is billed.", 409);
+  const plan = (await getCatalog()).plans.agent;
+  if (billingIntervalFor(customer, plan) === "year" && customer.billingInterval === "year") {
+    throw new MembershipError("This membership is already billed yearly.", 409);
+  }
+
+  const now = new Date();
+  const covered = customer.status === "active" && !!customer.currentPeriodEnd && customer.currentPeriodEnd > now;
+  const warnings: string[] = [];
+  const oldSubscription = customer.authnetSubscriptionId;
+  let newSubscription: string | null = null;
+
+  if (oldSubscription && covered && customer.authnetCustomerProfileId && customer.authnetPaymentProfileId) {
+    try {
+      newSubscription = await createRecurringSubscription({
+        customerId: customer.id,
+        name: `${plan.name} membership (yearly)`,
+        amount: monthlyPriceFor(customer, plan),
+        intervalMonths: 12,
+        startDate: customer.currentPeriodEnd!,
+        customerProfileId: customer.authnetCustomerProfileId,
+        paymentProfileId: customer.authnetPaymentProfileId,
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      console.error("Could not create the yearly subscription", customer.email, message);
+      throw new MembershipError(`Nothing was changed: the yearly charge could not be set up (${message}).`, 409);
+    }
+  }
+
+  if (oldSubscription) {
+    try {
+      await cancelSubscription(oldSubscription);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      // Already stopped on their side is the result we wanted.
+      if (!/cancel|terminat/i.test(message)) {
+        if (newSubscription) await cancelSubscription(newSubscription).catch(() => {});
+        console.error("Could not cancel the monthly subscription", oldSubscription, message);
+        throw new MembershipError(`Nothing was changed: the monthly charge could not be stopped (${message}).`, 409);
+      }
+    }
+  }
+
+  // Only if nobody changed the subscription in the meantime.
+  const saved = await prisma.customerSignup.updateMany({
+    where: { id: customer.id, authnetSubscriptionId: oldSubscription },
+    data: { billingInterval: "year", authnetSubscriptionId: newSubscription },
+  });
+  if (saved.count === 0) {
+    if (newSubscription) await cancelSubscription(newSubscription).catch(() => {});
+    throw new MembershipError("This membership changed while it was being updated. Please check it and try again.", 409);
+  }
+
+  if (oldSubscription && !newSubscription) {
+    warnings.push(
+      covered
+        ? "The monthly charge is stopped, but no yearly charge could be scheduled because there is no saved card. Send them the payment link when their paid period ends."
+        : "The monthly charge is stopped. Their paid period has ended, so send them the payment link: their next payment starts a year.",
+    );
+  }
+
+  const updated = await getCustomer(customer.id);
+  // Someone who never paid has not been billed in any way yet, so there is nothing to tell them.
+  if (customer.activatedAt) {
+    try {
+      await notifyBillingSwitchedToYearly(updated, {
+        amount: monthlyPriceFor(updated, plan),
+        nextCharge: newSubscription ? customer.currentPeriodEnd : null,
+      });
+    } catch (err) {
+      console.error("Membership email failed", err);
+    }
+  }
+  return { customer: updated, warnings };
 }
 
 export async function cancelMembership(customerId: string, opts: LifecycleOptions = {}) {

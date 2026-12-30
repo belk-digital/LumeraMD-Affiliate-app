@@ -208,6 +208,27 @@ async function createSubscriptionOnce(params: {
   return String(id);
 }
 
+export interface SubscriptionDetails {
+  status: string; // active, canceled, suspended, expired, terminated
+  amount: number;
+  intervalMonths: number;
+  startDate: string; // YYYY-MM-DD
+}
+
+/** What Authorize.net holds for a subscription: its schedule, price and whether it is still running. */
+export async function getSubscription(subscriptionId: string): Promise<SubscriptionDetails> {
+  const data = await call("ARBGetSubscriptionRequest", { subscriptionId });
+  const s = (data.subscription ?? {}) as Json;
+  const schedule = (s.paymentSchedule ?? {}) as Json;
+  const interval = (schedule.interval ?? {}) as Json;
+  return {
+    status: String(s.status ?? ""),
+    amount: Number(s.amount ?? 0),
+    intervalMonths: interval.unit === "months" ? Number(interval.length ?? 0) : 0,
+    startDate: String(schedule.startDate ?? "").slice(0, 10),
+  };
+}
+
 export async function cancelSubscription(subscriptionId: string): Promise<void> {
   await call("ARBCancelSubscriptionRequest", { subscriptionId });
 }
