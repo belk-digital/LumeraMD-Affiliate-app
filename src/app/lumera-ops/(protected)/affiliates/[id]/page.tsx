@@ -14,7 +14,7 @@ import { MousePointerClick, BarChart as BarChartIcon, DollarSign } from "lucide-
 
 import { TabReferral } from "./TabReferral";
 import { storeLandingUrl, utmParamsFor } from "@/lib/referral";
-import type { PlanKey } from "@/lib/membership/plans";
+import { billingIntervalFor, type PlanKey } from "@/lib/membership/plans";
 import { getCatalog } from "@/lib/membership/plans.server";
 import { authnetConfigured } from "@/lib/authnet/client";
 import MembershipCard, { type MembershipSummary } from "./MembershipCard";
@@ -61,7 +61,9 @@ export default async function AdminAffiliateDetailPage({
         complimentary: membershipRow.complimentary,
         note: membershipRow.complimentaryNote,
         paidThrough: membershipRow.currentPeriodEnd?.toISOString() ?? null,
-        billing: membershipRow.authnetSubscriptionId ? "Monthly by card" : "Manual",
+        billing: membershipRow.authnetSubscriptionId
+          ? `${billingIntervalFor(membershipRow, planInfo) === "year" ? "Yearly" : "Monthly"} by card`
+          : "Manual",
         payLink:
           authnetConfigured() &&
           (membershipRow.status === "pending_payment" ||

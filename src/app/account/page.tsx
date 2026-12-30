@@ -1,5 +1,5 @@
 import { requireCustomer } from "@/lib/customers/requireCustomer";
-import { monthlyPriceFor, type PlanKey } from "@/lib/membership/plans";
+import { billingIntervalFor, monthlyPriceFor, perSlash, type PlanKey } from "@/lib/membership/plans";
 import { getCatalog } from "@/lib/membership/plans.server";
 import { getWalletSummary } from "@/lib/wallet/ledger";
 import { getWalletRules } from "@/lib/wallet/service";
@@ -74,7 +74,7 @@ export default async function AccountOverviewPage() {
             value={planName}
             sub={
               <>
-                {customer.complimentary ? "Complimentary" : plan ? `${usd(monthlyPriceFor(customer, plan))} / month` : ""}
+                {customer.complimentary ? "Complimentary" : plan ? `${usd(monthlyPriceFor(customer, plan))} ${perSlash(billingIntervalFor(customer, plan))}` : ""}
                 {customer.status === "active" && customer.currentPeriodEnd && (
                   <span className="block">Active through {fmtDate(customer.currentPeriodEnd)}</span>
                 )}
@@ -116,7 +116,7 @@ export default async function AccountOverviewPage() {
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <div>
                 <span className="font-heading text-3xl font-bold text-ink">{planName}</span>
-                {customer.complimentary ? <span className="ml-2 text-lg text-ink/55">Complimentary</span> : plan && <span className="ml-2 text-lg text-ink/55">{usd(monthlyPriceFor(customer, plan))} / month</span>}
+                {customer.complimentary ? <span className="ml-2 text-lg text-ink/55">Complimentary</span> : plan && <span className="ml-2 text-lg text-ink/55">{usd(monthlyPriceFor(customer, plan))} {perSlash(billingIntervalFor(customer, plan))}</span>}
               </div>
               <Badge tone={MEMBERSHIP_TONE[customer.status] ?? "slate"}>{MEMBERSHIP_LABEL[customer.status] ?? customer.status}</Badge>
             </div>

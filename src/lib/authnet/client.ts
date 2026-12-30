@@ -151,15 +151,17 @@ const isoDate = (d: Date) => d.toISOString().slice(0, 10);
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
- * Bills the saved card every month, starting on `startDate` (the first month was just paid).
+ * Bills the saved card every `intervalMonths` months (1, or 12 for a yearly plan), starting on
+ * `startDate` (the first period was just paid).
  * Authorize.net needs a few seconds after saving a card before a subscription can use it, and
  * answers "record cannot be found" (E00040) until then, so that one error is retried.
  */
-export async function createMonthlySubscription(
+export async function createRecurringSubscription(
   params: {
     customerId: string;
     name: string;
     amount: number;
+    intervalMonths: number;
     startDate: Date;
     customerProfileId: string;
     paymentProfileId: string;
@@ -180,6 +182,7 @@ async function createSubscriptionOnce(params: {
   customerId: string;
   name: string;
   amount: number;
+  intervalMonths: number;
   startDate: Date;
   customerProfileId: string;
   paymentProfileId: string;
@@ -188,7 +191,7 @@ async function createSubscriptionOnce(params: {
     subscription: {
       name: params.name.slice(0, 50),
       paymentSchedule: {
-        interval: { length: 1, unit: "months" },
+        interval: { length: params.intervalMonths, unit: "months" },
         startDate: isoDate(params.startDate),
         totalOccurrences: 9999, // open-ended; we cancel it when the membership is cancelled
       },

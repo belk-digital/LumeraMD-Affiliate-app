@@ -1,6 +1,6 @@
 import { requireCustomer } from "@/lib/customers/requireCustomer";
 import { prisma } from "@/lib/prisma";
-import { monthlyPriceFor, type PlanKey } from "@/lib/membership/plans";
+import { billingIntervalFor, monthlyPriceFor, perSlash, type PlanKey } from "@/lib/membership/plans";
 import { getCatalog } from "@/lib/membership/plans.server";
 import Icon from "@/components/Icon";
 import AccountShell from "../AccountShell";
@@ -38,7 +38,7 @@ export default async function MembershipPage() {
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <div>
               <span className="font-heading text-3xl font-bold text-ink">{plan?.name ?? customer.plan}</span>
-              {customer.complimentary ? <span className="ml-2 text-lg text-ink/55">Complimentary</span> : plan && <span className="ml-2 text-lg text-ink/55">{usd(monthlyPriceFor(customer, plan))} / month</span>}
+              {customer.complimentary ? <span className="ml-2 text-lg text-ink/55">Complimentary</span> : plan && <span className="ml-2 text-lg text-ink/55">{usd(monthlyPriceFor(customer, plan))} {perSlash(billingIntervalFor(customer, plan))}</span>}
             </div>
             <Badge tone={MEMBERSHIP_TONE[customer.status] ?? "slate"}>{MEMBERSHIP_LABEL[customer.status] ?? customer.status}</Badge>
           </div>
@@ -97,7 +97,7 @@ export default async function MembershipPage() {
                   </div>
                   <div className="mt-1 font-heading text-2xl font-bold text-ink">
                     {usd(p.monthlyPrice)}
-                    <span className="text-sm font-normal text-ink/50"> / month</span>
+                    <span className="text-sm font-normal text-ink/50"> {perSlash(p.interval)}</span>
                   </div>
                   <ul className="mt-4 flex-1 space-y-2 text-sm text-ink/75">
                     {p.benefits.map((b) => (

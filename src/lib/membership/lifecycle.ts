@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import type { CustomerSignup, MembershipPayment } from "@/generated/prisma/client";
-import type { PlanKey } from "@/lib/membership/plans";
+import { billingIntervalFor, type BillingInterval, type PlanKey } from "@/lib/membership/plans";
 import { getCatalog } from "@/lib/membership/plans.server";
 import { createDiscountCode, deleteDiscountCodeByString } from "@/lib/shopify/client";
 import { attributeOrder } from "@/lib/affiliates/commission";
@@ -66,6 +66,17 @@ export function addOneMonth(d: Date): Date {
     ),
   );
 }
+
+/** Same day next year, clamped (Feb 29 -> Feb 28 in a non-leap year). */
+export function addOneYear(d: Date): Date {
+  const y = d.getUTCFullYear() + 1;
+  const m = d.getUTCMonth();
+  const lastDay = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m, Math.min(d.getUTCDate(), lastDay), d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds()));
+}
+
+/** The end of a paid period that starts at `d`. */
+export const addPeriod = (d: Date, interval: BillingInterval): Date => (interval === "year" ? addOneYear(d) : addOneMonth(d));
 
 async function getCustomer(id: string) {
   const customer = await prisma.customerSignup.findUnique({ where: { id } });
@@ -153,7 +164,7 @@ export interface PaymentResult {
 
 /**
  * Records a membership payment: activates the membership (or renews it, or brings back a lapsed or
- * cancelled one), extends it by a month, grants the member discount, emails the customer and — if
+ * cancelled one), extends it by a month (a year for yearly plans), grants the member discount, emails the customer and — if
  * the program setting is on — credits the referring rep. Idempotent per (source, externalId).
  */
 export async function recordMembershipPayment(
@@ -185,11 +196,14 @@ export async function recordMembershipPayment(
   const stillCovered =
     customer.status === "active" && customer.currentPeriodEnd && customer.currentPeriodEnd > now;
   const periodStart = stillCovered ? customer.currentPeriodEnd! : now;
-  const periodEnd = addOneMonth(periodStart);
   const firstActivation = customer.activatedAt === null;
 
-  // The price they pay is fixed the first time they pay, so a later change to the plan only affects new signups.
-  const priceNow = (await getCatalog()).plans[customer.plan as PlanKey]?.monthlyPrice ?? null;
+  // The price and how often it is charged are fixed the first time they pay, so a later change to
+  // the plan only affects new signups.
+  const plan = (await getCatalog()).plans[customer.plan as PlanKey];
+  const interval = billingIntervalFor(customer, plan);
+  const periodEnd = addPeriod(periodStart, interval);
+  const priceNow = plan?.monthlyPrice ?? null;
   const { payment, updated } = await prisma.$transaction(async (tx) => {
     const payment = await tx.membershipPayment.create({
       data: {
@@ -211,6 +225,7 @@ export async function recordMembershipPayment(
         currentPeriodEnd: periodEnd,
         complimentary: false,
         lockedMonthlyPrice: customer.lockedMonthlyPrice ?? priceNow,
+        billingInterval: customer.billingInterval ?? interval,
       },
     });
     return { payment, updated };

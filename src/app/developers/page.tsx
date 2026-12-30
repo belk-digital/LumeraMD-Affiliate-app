@@ -337,7 +337,7 @@ export default function DevelopersPage() {
             <Table
               head={["Event type", "Sent when"]}
               rows={[
-                [<Code key="e">membership.payment_succeeded</Code>, "A payment was received: a first payment, a monthly renewal, or a late payment that brings someone back."],
+                [<Code key="e">membership.payment_succeeded</Code>, "A payment was received: a first payment, a renewal (monthly or yearly), or a late payment that brings someone back."],
                 [<Code key="e">membership.cancelled</Code>, "The membership was cancelled."],
                 [<Code key="e">membership.expired</Code>, "Payment did not arrive and the 3-day grace period ended. Withdraw the discount."],
                 [<Code key="e">membership.complimentary_granted</Code>, "LumeraMD granted free access."],

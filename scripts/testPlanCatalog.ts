@@ -48,8 +48,8 @@ async function main() {
       assert.match((r as { error: string }).error, re);
     };
     bad({ name: "" }, /name/);
-    bad({ monthlyPrice: "0" }, /monthly price/);
-    bad({ monthlyPrice: "abc" }, /monthly price/);
+    bad({ monthlyPrice: "0" }, /price must be/);
+    bad({ monthlyPrice: "abc" }, /price must be/);
     bad({ listPrice: "50" }, /regular/);
     bad({ webDiscountPercent: "101" }, /discount/);
     bad({ webDiscountPercent: "10.5" }, /discount/);

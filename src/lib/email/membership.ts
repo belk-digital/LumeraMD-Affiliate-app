@@ -2,7 +2,14 @@ import { sendEmail } from "@/lib/email/send";
 import { buildNotificationEmail } from "@/lib/email/templates/notification";
 import { buildMagicLinkEmail } from "@/lib/email/templates/magic-link";
 import type { CustomerSignup } from "@/generated/prisma/client";
-import { monthlyPriceFor, type PlanKey } from "@/lib/membership/plans";
+import {
+  billingIntervalFor,
+  monthlyPriceFor,
+  pricePer,
+  renewsWord,
+  type MembershipPlan,
+  type PlanKey,
+} from "@/lib/membership/plans";
 import { getCatalog } from "@/lib/membership/plans.server";
 import { notifyAdminNewMember } from "@/lib/email/admin";
 import { authnetConfigured } from "@/lib/authnet/client";
@@ -13,6 +20,13 @@ const LOGO_WHITE_URL = `${APP_BASE_URL}/lumera-logo-white.png`;
 
 const fmtDate = (d: Date) =>
   d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+
+/** How a member is billed, for the email copy: "$79 per year" and "yearly". */
+function billingTerms(customer: CustomerSignup, plans: Record<PlanKey, MembershipPlan>) {
+  const plan = plans[customer.plan as PlanKey];
+  const interval = billingIntervalFor(customer, plan);
+  return { price: plan ? pricePer(monthlyPriceFor(customer, plan), interval) : renewsWord(interval), renews: renewsWord(interval) };
+}
 
 /** The page where a member pays, or null while online payment isn't set up (payments are then recorded by an admin). */
 export const payLinkFor = (customer: CustomerSignup) =>
@@ -82,8 +96,8 @@ export async function notifyMembershipPastDue(customer: CustomerSignup) {
       variant: "membership-alert",
       headline: "Payment Overdue",
       message: payLink
-        ? `We couldn't take this month's payment for your ${planName(customer)} membership, so your member discount is paused. Pay with a current card below and it comes right back.`
-        : `We haven't received this month's payment for your ${planName(customer)} membership, so your member discount is paused. Contact us to get back on track and it comes right back.`,
+        ? `We couldn't take your latest payment for your ${planName(customer)} membership, so your member discount is paused. Pay with a current card below and it comes right back.`
+        : `We haven't received your latest payment for your ${planName(customer)} membership, so your member discount is paused. Contact us to get back on track and it comes right back.`,
       ctaLabel: payLink ? "Pay Now" : "View Your Account",
       ctaUrl: payLink ?? `${APP_BASE_URL}/account/login`,
       logoWhiteUrl: LOGO_WHITE_URL,
@@ -91,13 +105,12 @@ export async function notifyMembershipPastDue(customer: CustomerSignup) {
   );
 }
 
-/** Sent when an admin adds someone to a paid membership: it is ready, and here is where to set up the monthly payment. */
+/** Sent when an admin adds someone to a paid membership: it is ready, and here is where to set up the payment. */
 export async function notifyMembershipInvite(customer: CustomerSignup) {
   const plans = (await getCatalog()).plans;
   const planName = (c: CustomerSignup) => plans[c.plan as PlanKey]?.name ?? c.plan;
   const payLink = payLinkFor(customer);
-  const plan = plans[customer.plan as PlanKey];
-  const price = plan ? `$${plan ? monthlyPriceFor(customer, plan) : 0} per month` : "monthly";
+  const { price, renews } = billingTerms(customer, plans);
   await sendEmail(
     customer.email,
     "Your LumeraMD membership is ready",
@@ -105,7 +118,7 @@ export async function notifyMembershipInvite(customer: CustomerSignup) {
       variant: "membership-requested",
       headline: "Your Membership Is Ready",
       message: payLink
-        ? `Hi ${customer.firstName}, we set up a ${planName(customer)} membership (${price}) for you. Your benefits start as soon as your first payment goes through. Use the button below to add your card; it renews monthly.`
+        ? `Hi ${customer.firstName}, we set up a ${planName(customer)} membership (${price}) for you. Your benefits start as soon as your first payment goes through. Use the button below to add your card; it renews ${renews}.`
         : `Hi ${customer.firstName}, we set up a ${planName(customer)} membership (${price}) for you. We will email you as soon as it is active. You can check its status any time in your account.`,
       ctaLabel: payLink ? "Set Up Payment" : "View Your Account",
       ctaUrl: payLink ?? `${APP_BASE_URL}/account/login`,
@@ -126,7 +139,7 @@ export async function notifyRepPaymentDue(customer: CustomerSignup) {
     buildNotificationEmail({
       variant: "membership-requested",
       headline: "One Last Step",
-      message: `You're approved, ${customer.firstName}! Your ${planName(customer)} membership (${plans[customer.plan as PlanKey] ? `$${monthlyPriceFor(customer, plans[customer.plan as PlanKey])} per month` : "monthly"}) switches on your member benefits and override commissions as soon as your first payment goes through.`,
+      message: `You're approved, ${customer.firstName}! Your ${planName(customer)} membership (${billingTerms(customer, plans).price}) switches on your member benefits and override commissions as soon as your first payment goes through.`,
       ctaLabel: "Pay & Activate",
       ctaUrl: payLink,
       logoWhiteUrl: LOGO_WHITE_URL,
@@ -156,13 +169,13 @@ export async function notifyMembershipPaymentLink(customer: CustomerSignup, payL
   const plans = (await getCatalog()).plans;
   const planName = (c: CustomerSignup) => plans[c.plan as PlanKey]?.name ?? c.plan;
   const name = planName(customer);
-  const price = plans[customer.plan as PlanKey] ? `$${monthlyPriceFor(customer, plans[customer.plan as PlanKey])} per month` : "monthly";
+  const { price, renews } = billingTerms(customer, plans);
   const copy =
     customer.status === "paused"
       ? {
           subject: "Switch your LumeraMD membership back on",
           headline: "Switch Your Membership Back On",
-          message: `Hi ${customer.firstName}, your ${name} membership is paused. To switch it back on, complete your payment with the button below (${price}). Your benefits and member discount return as soon as it goes through, and it renews monthly after that.`,
+          message: `Hi ${customer.firstName}, your ${name} membership is paused. To switch it back on, complete your payment with the button below (${price}). Your benefits and member discount return as soon as it goes through, and it renews ${renews} after that.`,
           cta: "Pay & Reactivate",
         }
       : customer.status === "past_due"
@@ -175,7 +188,7 @@ export async function notifyMembershipPaymentLink(customer: CustomerSignup, payL
         : {
             subject: "Activate your LumeraMD membership",
             headline: "Your Membership Is Waiting",
-            message: `Hi ${customer.firstName}, your ${name} membership (${price}) is ready and starts as soon as your first payment goes through. Use the button below to pay; it renews monthly.`,
+            message: `Hi ${customer.firstName}, your ${name} membership (${price}) is ready and starts as soon as your first payment goes through. Use the button below to pay; it renews ${renews}.`,
             cta: "Pay & Activate",
           };
   await sendEmail(
@@ -208,7 +221,7 @@ export async function notifyMembershipComplimentary(
       headline: opts.firstActivation ? "Your Membership Is Active" : "Your Membership Is On Us",
       message: opts.firstActivation
         ? `Welcome to LumeraMD ${name}, ${customer.firstName}! Your membership is complimentary: there is nothing to pay and it has no end date.${opts.discountCode ? " Your personal member discount code is below." : ""}`
-        : `Good news, ${customer.firstName}: your ${name} membership is now complimentary. There is nothing to pay and it has no end date.${opts.cardStopped ? " Your monthly card charge has been stopped, so you will not be billed again." : ""}${opts.discountCode ? " Your member discount code is below." : ""}`,
+        : `Good news, ${customer.firstName}: your ${name} membership is now complimentary. There is nothing to pay and it has no end date.${opts.cardStopped ? " Your card charge has been stopped, so you will not be billed again." : ""}${opts.discountCode ? " Your member discount code is below." : ""}`,
       amountLabel: opts.discountCode ?? undefined,
       amountCaption: opts.discountCode ? "Your member discount code" : undefined,
       ctaLabel: "View Your Account",
@@ -228,7 +241,7 @@ export async function notifyMembershipPaused(customer: CustomerSignup, opts: { c
     buildNotificationEmail({
       variant: "membership-alert",
       headline: "Membership Paused",
-      message: `Your ${planName(customer)} membership has been paused by our team.${opts.cardStopped ? " Your monthly card charge has been stopped, so you will not be billed while it is paused." : ""} Your member discount code is on hold until it is switched back on. If you have any questions, just reply to this email or contact us.`,
+      message: `Your ${planName(customer)} membership has been paused by our team.${opts.cardStopped ? " Your card charge has been stopped, so you will not be billed while it is paused." : ""} Your member discount code is on hold until it is switched back on. If you have any questions, just reply to this email or contact us.`,
       ctaLabel: "View Your Account",
       ctaUrl: `${APP_BASE_URL}/account/login`,
       logoWhiteUrl: LOGO_WHITE_URL,
@@ -253,7 +266,7 @@ export async function notifyMembershipResumed(
         customer.complimentary
           ? " It is complimentary, so there is nothing to pay."
           : customer.currentPeriodEnd
-            ? ` It runs through ${fmtDate(customer.currentPeriodEnd)}.${opts.billingResumed ? " Your monthly billing picks up again then." : ""}`
+            ? ` It runs through ${fmtDate(customer.currentPeriodEnd)}.${opts.billingResumed ? " Your billing picks up again then." : ""}`
             : ""
       }${opts.discountCode ? " Your member discount code works again and is below." : ""}`,
       amountLabel: opts.discountCode ?? undefined,

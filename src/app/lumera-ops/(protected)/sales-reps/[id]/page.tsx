@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdminPage } from "@/lib/admin/requireAdmin";
 import { prisma } from "@/lib/prisma";
-import { monthlyPriceFor, type PlanKey } from "@/lib/membership/plans";
+import { billingIntervalFor, monthlyPriceFor, type PlanKey } from "@/lib/membership/plans";
 import { getCatalog } from "@/lib/membership/plans.server";
 import { authnetConfigured } from "@/lib/authnet/client";
 import { initials } from "@/components/Avatar";
@@ -84,6 +84,7 @@ export default async function SalesRepProfilePage({ params }: { params: Promise<
   const name = [rep.firstName, rep.lastName].filter(Boolean).join(" ") || rep.email.split("@")[0];
   const plan = rep.plan ? (await getCatalog()).plans[rep.plan as PlanKey] : undefined;
   const price = plan ? (membership ? monthlyPriceFor(membership, plan) : plan.monthlyPrice) : 0;
+  const per = billingIntervalFor(membership ?? { billingInterval: null }, plan) === "year" ? "year" : "mo";
   const parent = affiliate?.parentAffiliateId
     ? await prisma.affiliate.findUnique({
         where: { id: affiliate.parentAffiliateId },
@@ -124,7 +125,7 @@ export default async function SalesRepProfilePage({ params }: { params: Promise<
             </>
           ) : (
             <>
-              <Stat label="Plan" value={plan ? `${plan.name} · ${usd(price)}/mo` : "—"} />
+              <Stat label="Plan" value={plan ? `${plan.name} · ${usd(price)}/${per}` : "—"} />
               <Stat label="Annual gross sales" value={rep.annualGrossSales != null ? usd(rep.annualGrossSales) : "—"} />
               <Stat label="Type of sales" value={rep.salesType ?? "—"} />
             </>
@@ -143,7 +144,7 @@ export default async function SalesRepProfilePage({ params }: { params: Promise<
                 </a>
               </Row>
               <Row label="Phone">{rep.phone || "—"}</Row>
-              <Row label="Plan">{plan ? `${plan.name} (rep) · ${usd(price)}/mo` : (rep.plan ?? "—")}</Row>
+              <Row label="Plan">{plan ? `${plan.name} (rep) · ${usd(price)}/${per}` : (rep.plan ?? "—")}</Row>
               <Row label="Type of sales">{rep.salesType ?? "—"}</Row>
               <Row label="Annual gross sales">{rep.annualGrossSales != null ? usd(rep.annualGrossSales) : "—"}</Row>
               <Row label="Referred by">{sponsor ? (sponsor.displayName ?? sponsor.userEmail) : "—"}</Row>
@@ -217,7 +218,7 @@ export default async function SalesRepProfilePage({ params }: { params: Promise<
           )}
 
           {affiliate && membership && (
-            <Card title="Premium membership" hint="The monthly fee a rep pays to unlock benefits and overrides.">
+            <Card title="Premium membership" hint="The fee a rep pays to unlock benefits and overrides.">
               <dl>
                 <Row label="Status">
                   <StatusPill status={membership.status} />

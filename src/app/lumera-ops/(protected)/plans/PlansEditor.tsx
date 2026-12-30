@@ -9,6 +9,7 @@ export interface PlanCardData {
   audience: "agent" | "customer";
   name: string;
   monthlyPrice: number;
+  interval: "month" | "year";
   listPrice: number | null;
   webDiscountPercent: number;
   consultations: number;
@@ -17,7 +18,7 @@ export interface PlanCardData {
   customized: boolean;
   updatedLabel: string | null;
   members: number;
-  defaults: { name: string; monthlyPrice: number };
+  defaults: { name: string; monthlyPrice: number; interval: "month" | "year" };
 }
 
 const input =
@@ -130,6 +131,7 @@ function PlanCard({ card, collapsible = false }: { card: PlanCardData; collapsib
   const [form, setForm] = useState({
     name: card.name,
     monthlyPrice: String(card.monthlyPrice),
+    billingInterval: card.interval as string,
     listPrice: card.listPrice === null ? "" : String(card.listPrice),
     webDiscountPercent: String(card.webDiscountPercent),
     consultations: String(card.consultations),
@@ -138,8 +140,9 @@ function PlanCard({ card, collapsible = false }: { card: PlanCardData; collapsib
   });
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ tone: "good" | "bad"; text: string } | null>(null);
-  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
     setForm({ ...form, [k]: e.target.value });
+  const per = form.billingInterval === "year" ? "year" : "month";
 
   async function call(method: "PUT" | "DELETE") {
     setBusy(true);
@@ -176,7 +179,7 @@ function PlanCard({ card, collapsible = false }: { card: PlanCardData; collapsib
           <h3 className="font-heading text-lg font-semibold text-ink">
             {card.name}{" "}
             <span className="text-sm font-normal text-ink/50">
-              ${card.monthlyPrice}/month
+              ${card.monthlyPrice}/{card.interval}
               {card.webDiscountPercent ? ` · ${card.webDiscountPercent}% off web` : ""}
             </span>
           </h3>
@@ -212,9 +215,21 @@ function PlanCard({ card, collapsible = false }: { card: PlanCardData; collapsib
             <input className={input} maxLength={40} value={form.name} onChange={set("name")} />
           </div>
           <div>
-            <label className={label}>Monthly price ($)</label>
+            <label className={label}>Price ($ per {per})</label>
             <input className={input} inputMode="decimal" value={form.monthlyPrice} onChange={set("monthlyPrice")} />
           </div>
+          {card.audience === "agent" && (
+            <div className="sm:col-span-2">
+              <label className={label}>Charged</label>
+              <select className={input} value={form.billingInterval} onChange={set("billingInterval")}>
+                <option value="year">Once a year (membership runs 12 months)</option>
+                <option value="month">Every month</option>
+              </select>
+              <p className="mt-1.5 text-xs text-ink/50">
+                Applies to new signups and to anyone paying for the first time. Reps who already pay keep how they are billed now.
+              </p>
+            </div>
+          )}
           <div>
             <label className={label}>
               Regular price ($) <span className="font-normal text-ink/40">(optional, shown struck through)</span>
@@ -254,7 +269,7 @@ function PlanCard({ card, collapsible = false }: { card: PlanCardData; collapsib
               <button
                 type="button"
                 onClick={() => {
-                  if (confirm(`Put ${card.defaults.name} back to its built-in defaults ($${card.defaults.monthlyPrice} a month)?`)) call("DELETE");
+                  if (confirm(`Put ${card.defaults.name} back to its built-in defaults ($${card.defaults.monthlyPrice} a ${card.defaults.interval})?`)) call("DELETE");
                 }}
                 disabled={busy}
                 className="rounded-xl border border-line px-4 py-2.5 text-sm font-medium text-ink/70 transition hover:bg-page-bg disabled:opacity-50"

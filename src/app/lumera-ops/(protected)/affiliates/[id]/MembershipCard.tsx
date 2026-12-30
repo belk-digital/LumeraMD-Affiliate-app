@@ -185,7 +185,7 @@ export default function MembershipCard({ membership }: { membership: MembershipS
         {mode === "pause" && (
           <div className="space-y-3 rounded-xl border border-line p-4">
             <p className="text-sm text-ink/70">
-              Their monthly card charge is stopped and their member discount is withdrawn. Nothing is deleted, and you can switch
+              Their card charge is stopped and their member discount is withdrawn. Nothing is deleted, and you can switch
               it back on any time. They will be emailed.
             </p>
             <div className="flex gap-2">
@@ -213,7 +213,7 @@ export default function MembershipCard({ membership }: { membership: MembershipS
           <div className="space-y-3 rounded-xl border border-line p-4">
             <p className="text-sm text-ink/70">
               Their membership becomes free: active with no end date, never charged, and no commission is paid on it.
-              {membership.billing.toLowerCase().includes("card") && " Their monthly card charge is stopped."} They will be emailed.
+              {membership.billing.toLowerCase().includes("card") && " Their card charge is stopped."} They will be emailed.
             </p>
             <div>
               <label className="mb-1.5 block text-xs font-semibold text-ink/70">Note: who is this and why is it free?</label>

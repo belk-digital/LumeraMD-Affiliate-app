@@ -1,10 +1,10 @@
 import { prisma } from "@/lib/prisma";
 import type { CustomerSignup } from "@/generated/prisma/client";
-import { monthlyPriceFor, type PlanKey } from "@/lib/membership/plans";
+import { billingIntervalFor, monthlyPriceFor, type PlanKey } from "@/lib/membership/plans";
 import { getCatalog } from "@/lib/membership/plans.server";
-import { AuthnetError, cancelSubscription, createMonthlySubscription } from "@/lib/authnet/client";
+import { AuthnetError, cancelSubscription, createRecurringSubscription } from "@/lib/authnet/client";
 
-// Pausing a suspended rep's $79 Premium billing. Authorize.net's API can only cancel a subscription
+// Pausing a suspended rep's Premium billing. Authorize.net's API can only cancel a subscription
 // (suspending one is dashboard-only), so a pause cancels it and keeps the saved card on the member's
 // record; resuming starts a new subscription from that card. Both return warnings for the admin
 // instead of throwing: the status change itself must never fail because of billing.
@@ -15,7 +15,7 @@ async function repMembership(email: string) {
   });
 }
 
-/** Stops the monthly charge for a rep who has just been suspended. The membership record is left as it is. */
+/** Stops the recurring charge for a rep who has just been suspended. The membership record is left as it is. */
 export async function pauseRepBilling(affiliate: { userEmail: string }): Promise<string[]> {
   const member = await repMembership(affiliate.userEmail);
   if (!member?.authnetSubscriptionId) return [];
@@ -36,7 +36,7 @@ export async function pauseRepBilling(affiliate: { userEmail: string }): Promise
 }
 
 /**
- * Starts the monthly charge again for a rep who has just been reactivated, from the card saved on
+ * Starts the recurring charge again for a rep who has just been reactivated, from the card saved on
  * their last payment, on the day their paid period ends. If the period ran out while they were
  * suspended, or no card is saved, nothing is charged: the admin is told and the rep pays through
  * the usual pay link.
@@ -56,10 +56,12 @@ export async function resumeRepBilling(affiliate: { userEmail: string }): Promis
   }
 
   try {
-    const subscriptionId = await createMonthlySubscription({
+    const yearly = billingIntervalFor(member, plan) === "year";
+    const subscriptionId = await createRecurringSubscription({
       customerId: member.id,
-      name: `${plan.name} membership`,
+      name: `${plan.name} membership${yearly ? " (yearly)" : ""}`,
       amount: monthlyPriceFor(member, plan),
+      intervalMonths: yearly ? 12 : 1,
       startDate: member.currentPeriodEnd!,
       customerProfileId: member.authnetCustomerProfileId,
       paymentProfileId: member.authnetPaymentProfileId,
@@ -74,13 +76,13 @@ export async function resumeRepBilling(affiliate: { userEmail: string }): Promis
     const message = err instanceof Error ? err.message : String(err);
     console.error("Could not resume rep billing", member.email, message);
     return [
-      `The rep is active again, but their monthly billing could not be restarted: ${message}. Send them a pay link from Signups › Sales reps.`,
+      `The rep is active again, but their billing could not be restarted: ${message}. Send them a pay link from Signups › Sales reps.`,
     ];
   }
 }
 
 /**
- * Starts the monthly card charge again for a membership an admin has switched back on, from the card saved on
+ * Starts the recurring card charge again for a membership an admin has switched back on, from the card saved on
  * their last payment, on the day their paid period ends. Returns `started` plus warnings for the admin; never throws.
  */
 export async function resumeMemberCardBilling(member: CustomerSignup): Promise<{ started: boolean; warnings: string[] }> {
@@ -92,10 +94,12 @@ export async function resumeMemberCardBilling(member: CustomerSignup): Promise<{
   const plan = (await getCatalog()).plans[member.plan as PlanKey];
   if (!plan) return { started: false, warnings: [] };
   try {
-    const subscriptionId = await createMonthlySubscription({
+    const yearly = billingIntervalFor(member, plan) === "year";
+    const subscriptionId = await createRecurringSubscription({
       customerId: member.id,
-      name: `${plan.name} membership`,
+      name: `${plan.name} membership${yearly ? " (yearly)" : ""}`,
       amount: monthlyPriceFor(member, plan),
+      intervalMonths: yearly ? 12 : 1,
       startDate: member.currentPeriodEnd,
       customerProfileId: member.authnetCustomerProfileId,
       paymentProfileId: member.authnetPaymentProfileId,
@@ -111,7 +115,7 @@ export async function resumeMemberCardBilling(member: CustomerSignup): Promise<{
     console.error("Could not resume member billing", member.email, message);
     return {
       started: false,
-      warnings: [`The membership is active again, but its monthly card billing could not be restarted: ${message}. Send them the payment link so they can renew.`],
+      warnings: [`The membership is active again, but its card billing could not be restarted: ${message}. Send them the payment link so they can renew.`],
     };
   }
 }

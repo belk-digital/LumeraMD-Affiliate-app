@@ -10,6 +10,7 @@ export interface PlanInput {
   consultations: number;
   testKitPrice: number | null;
   benefits: string[];
+  billingInterval: "month" | "year";
 }
 
 export const MAX_BENEFITS = 20;
@@ -28,20 +29,23 @@ export function parsePlanKey(key: string): PlanKey | null {
   return isPlanKey(key) ? key : null;
 }
 
-export function parsePlanInput(body: Record<string, unknown>): { ok: true; value: PlanInput } | { ok: false; error: string } {
+export function parsePlanInput(
+  body: Record<string, unknown>,
+  key?: PlanKey,
+): { ok: true; value: PlanInput } | { ok: false; error: string } {
   const name = typeof body.name === "string" ? body.name.trim().replace(/\s+/g, " ") : "";
   if (!name || name.length > 40) return { ok: false, error: "Enter a plan name of up to 40 characters." };
 
   const monthlyPrice = money(body.monthlyPrice);
   if (monthlyPrice === null || monthlyPrice < 1 || monthlyPrice > 10000) {
-    return { ok: false, error: "The monthly price must be between $1 and $10,000." };
+    return { ok: false, error: "The price must be between $1 and $10,000." };
   }
 
   let listPrice: number | null = null;
   if (!blank(body.listPrice)) {
     listPrice = money(body.listPrice);
     if (listPrice === null || listPrice < monthlyPrice || listPrice > 100000) {
-      return { ok: false, error: "The regular (struck-through) price must be at least the monthly price. Leave it empty to show no discount." };
+      return { ok: false, error: "The regular (struck-through) price must be at least the price. Leave it empty to show no discount." };
     }
   }
 
@@ -76,7 +80,10 @@ export function parsePlanInput(body: Record<string, unknown>): { ok: true; value
   if (benefits.length > MAX_BENEFITS) return { ok: false, error: `Use at most ${MAX_BENEFITS} benefits.` };
   if (benefits.some((b) => b.length > 120)) return { ok: false, error: "Each benefit must be 120 characters or fewer." };
 
-  return { ok: true, value: { name, monthlyPrice, listPrice, webDiscountPercent, consultations, testKitPrice, benefits } };
+  // Only the agent plan can be billed yearly; the customer plans stay monthly.
+  const billingInterval = key === "agent" && body.billingInterval === "year" ? "year" : "month";
+
+  return { ok: true, value: { name, monthlyPrice, listPrice, webDiscountPercent, consultations, testKitPrice, benefits, billingInterval } };
 }
 
 /** The test kit standard price: $1 to $100,000. */

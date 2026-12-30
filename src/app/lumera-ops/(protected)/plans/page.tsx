@@ -28,6 +28,7 @@ export default async function PlansPage() {
       audience: plan.audience,
       name: plan.name,
       monthlyPrice: plan.monthlyPrice,
+      interval: plan.interval,
       listPrice: plan.listPrice ?? null,
       webDiscountPercent: plan.webDiscountPercent,
       consultations: plan.consultations,
@@ -39,6 +40,7 @@ export default async function PlansPage() {
       defaults: {
         name: DEFAULT_PLANS[key].name,
         monthlyPrice: DEFAULT_PLANS[key].monthlyPrice,
+        interval: DEFAULT_PLANS[key].interval,
       },
     };
   });
@@ -49,8 +51,8 @@ export default async function PlansPage() {
         <h1 className="font-heading text-3xl font-bold text-ink">Membership plans</h1>
         <p className="mt-1.5 max-w-3xl text-sm font-medium text-ink/60">
           Customize what each package costs and includes, for customers and for sales reps. Changes show up on the signup
-          pages, payment pages and member accounts straight away. Members who already pay keep the monthly price they signed
-          up at; new signups and renewals of lapsed memberships use the new price.
+          pages, payment pages and member accounts straight away. Members who already pay keep the price and billing interval they
+          signed up at; new signups and renewals of lapsed memberships use the new ones.
         </p>
       </div>
 
